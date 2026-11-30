@@ -429,6 +429,12 @@
     .job-gallery-tile span{display:block;padding:8px 10px;color:#687da4;font-weight:700;font-size:12px}
     .job-gallery-tip{margin:12px 0 0;color:#8290ad;font-size:12px;line-height:1.5}
     .job-working[hidden]{display:none!important}
+    .job-working.is-timeout{border-color:#e8b9c5;background:linear-gradient(135deg,#fff1f3,#fff8f9)}
+    .job-working.is-timeout:before,.job-working.is-timeout .job-working-track:after,.job-working.is-timeout .job-working-icon:before{display:none}
+    .job-working.is-timeout .job-working-icon{background:linear-gradient(145deg,#e07d91,#c44970);box-shadow:none}
+    .job-working.is-timeout .job-working-icon span{animation:none}
+    .job-working.is-timeout .job-working-text strong{color:#9a2949}
+    .job-working.is-timeout .job-working-timer{display:none}
     .job-working{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:15px;padding:18px 19px 22px;border:1px solid #bbc7ff;border-radius:21px;background:linear-gradient(115deg,#ebf7ffed,#eeeaffed 53%,#f9edffed);box-shadow:0 13px 33px #7a8be439,inset 0 1px #fff}
     .job-working:before{content:"";position:absolute;z-index:-1;inset:-90% -30%;background:radial-gradient(ellipse at 30% 50%,#79d8ff6b,transparent 38%),radial-gradient(ellipse at 77% 40%,#bc90ff61,transparent 45%);animation:tgg-working-aurora 5s ease-in-out infinite alternate}
     .job-working-icon{position:relative;flex:none;display:grid;place-items:center;width:62px;height:62px;border-radius:18px;background:linear-gradient(145deg,#50baff,#766cf9 68%,#ad5ae8);box-shadow:0 8px 23px #6977f47d,inset 0 2px #ffffff9e;color:#fff;font-size:25px}
@@ -668,6 +674,7 @@
       function jobStatusLabel(job){
         if(!job.automated)return '历史记录';
         if(job.status==='cancelled')return '已终止';
+        if(job.status==='timed_out')return '任务已超时，请稍后再试';
         if(job.status==='completed')return '已完成 · 可下载';
         if(job.status==='exporting')return '正在生成 PPTX';
         if(job.status==='designing')return job.totalPages?'AI 设计中 · 第 '+Math.min((job.completedPages||0)+1,job.totalPages)+' 页':'AI 已接单';
@@ -693,19 +700,20 @@
       function paintJob(job){
         if(!job)return;
         currentJobId=job.id;showTab('job');
-        var waiting=job.status==='email_sent'||job.status==='uploaded',designing=job.status==='designing',exporting=job.status==='exporting',completed=job.status==='completed',active=waiting||designing||exporting,hasFile=job.size>0;
+        var waiting=job.status==='email_sent'||job.status==='uploaded',designing=job.status==='designing',exporting=job.status==='exporting',completed=job.status==='completed',timedOut=job.status==='timed_out',active=waiting||designing||exporting,hasFile=job.size>0;
         var done=Number(job.completedPages)||0,total=Number(job.totalPages)||0;
         $('job-card').classList.toggle('is-waiting',active);
          $('job-card').classList.toggle('is-complete',completed);
         $('job-card').classList.toggle('has-working',active);
-        $('job-working').hidden=!active;
-        $('job-working-title').textContent=designing?'AI 正在逐页设计':exporting?'正在生成 PPTX':'等待 AI 接单';
-        $('job-working-subtitle').textContent=designing?'正在设计第 '+Math.min(done+1,total||1)+' / '+(total||'?')+' 页':exporting?'页面设计已完成，正在合成文件':'任务已提交，等待 AI 开始处理';
+        $('job-working').hidden=!(active||timedOut);
+        $('job-working').classList.toggle('is-timeout',timedOut);
+        $('job-working-title').textContent=timedOut?'任务已超时，请稍后再试':designing?'AI 正在逐页设计':exporting?'正在生成 PPTX':'等待 AI 接单';
+        $('job-working-subtitle').textContent=timedOut?'4 分钟内未进入 AI 设计，任务已自动终止。你可以重新提交。':designing?'正在设计第 '+Math.min(done+1,total||1)+' / '+(total||'?')+' 页':exporting?'页面设计已完成，正在合成文件':'任务已提交，等待 AI 开始处理';
         updateElapsedTimer();
         $('job-name').textContent=job.brief&&job.brief.trim()?job.brief.trim():job.name;
         $('job-meta').textContent=job.id+' · '+(hasFile?prettySize(job.size):'纯文字创作')+(!job.r2&&job.style?' · '+job.style:'');
         $('job-badge').textContent=jobStatusLabel(job);$('job-badge').classList.toggle('is-live',active);
-        $('job-status').textContent=waiting?'任务已提交，AI 开始设计后会自动更新进度。':jobStatusLabel(job);
+        $('job-status').textContent=timedOut?'任务已超时，请稍后再试':waiting?'任务已提交，AI 开始设计后会自动更新进度。':jobStatusLabel(job);
          var flags=completed?[1,1,1]:exporting?[1,1,0]:designing||waiting?[1,0,0]:[0,0,0];
          var now=completed?-1:exporting?2:designing||waiting?1:job.status==='uploading'?0:-1;
         ['upload','design','export'].forEach(function(stage,i){var element=$('stage-'+stage);element.classList.toggle('done',!!flags[i]);element.classList.toggle('now',i===now);element.classList.toggle('waiting',waiting&&i===1)});
@@ -718,7 +726,7 @@
          $('job-meter').setAttribute('aria-valuenow',String(visiblePercent));
         $('job-live-label').textContent=completed?'PPT 已完成':job.status==='uploading'?'正在上传素材':designing?'AI 正在设计第 '+Math.min(done+1,total||1)+' 页':exporting?'正在合成 PPT':waiting?'等待 AI 开始设计':'正在更新进度';
         $('job-live-detail').textContent=completed?'点击下方按钮下载':job.status==='uploading'?'服务器已确认 '+(job.confirmedParts||0)+' / '+(job.totalParts||'?')+' 个分片':designing?'已完成 '+done+' / '+(total||'?')+' 页':exporting?'全部 '+total+' 页已设计完成':waiting?'开始设计后将显示逐页进度':'请稍候';
-        $('job-check').hidden=completed;
+        $('job-check').hidden=completed||timedOut;
         if(completed)$('job-check').textContent='已完成';else if(lastJobCheck&&lastJobCheck.id===job.id)$('job-check').textContent='上次检查 '+lastJobCheck.time;
         $('job-download').hidden=!completed;
         $('job-complete').hidden=!completed;
@@ -750,7 +758,7 @@
         document.querySelectorAll('.task-elapsed').forEach(function(element){element.textContent=' · 用时 '+formatElapsed(element.dataset.createdAt)});
       }
       async function apiPpt(action,body,additional){var response=await fetch('/api/admin/ppt-'+action,{method:'POST',headers:Object.assign({'X-Admin-Key':sessionKey},additional||{},body instanceof Blob?{}:{'Content-Type':'application/json'}),body:body instanceof Blob?body:JSON.stringify(body),cache:'no-store'});var data=await response.json().catch(function(){return null});if(!response.ok||!data||!data.success)throw Error(data&&data.error||'服务器请求失败（'+response.status+'）');return data}
-      function mergeTaskState(job,state){job.status=state.status;job.completedPages=state.completedPages||0;job.totalPages=state.totalPages||0;if(state.completedAt)job.completedAt=state.completedAt;if(state.cancelledAt)job.cancelledAt=state.cancelledAt;job.previewPages=Array.isArray(state.previewPages)?state.previewPages.filter(function(page){return Number.isInteger(page)&&page>=1&&page<=job.totalPages}):[];return job}
+      function mergeTaskState(job,state){job.status=state.status;job.completedPages=state.completedPages||0;job.totalPages=state.totalPages||0;if(state.completedAt)job.completedAt=state.completedAt;if(state.cancelledAt)job.cancelledAt=state.cancelledAt;if(state.timedOutAt)job.timedOutAt=state.timedOutAt;job.previewPages=Array.isArray(state.previewPages)?state.previewPages.filter(function(page){return Number.isInteger(page)&&page>=1&&page<=job.totalPages}):[];return job}
       async function refreshJob(silent){
         if(checkingJob)return;
         var job=loadRecords().find(function(row){return row.id===currentJobId});
@@ -766,7 +774,7 @@
       }
       async function refreshAllTasks(){
         if(checkingTasks||document.hidden||$('tasks-view').hidden)return;
-        var rows=loadRecords(),pending=rows.filter(function(job){return job.r2&&job.status!=='completed'&&job.status!=='cancelled'&&job.status!=='uploading'});
+        var rows=loadRecords(),pending=rows.filter(function(job){return job.r2&&job.status!=='completed'&&job.status!=='cancelled'&&job.status!=='timed_out'&&job.status!=='uploading'});
         if(!pending.length)return;
         checkingTasks=true;
         var selection=pending.slice(taskBatchOffset,taskBatchOffset+5);
@@ -782,7 +790,7 @@
       function pollVisible(){
         if(document.hidden)return;
         if(!$('tasks-view').hidden){refreshAllTasks();return}
-        if(!$('job-view').hidden&&!checkingJob){var job=loadRecords().find(function(row){return row.id===currentJobId});if(job&&job.r2&&job.status!=='completed'&&job.status!=='uploading')refreshJob(true)}
+        if(!$('job-view').hidden&&!checkingJob){var job=loadRecords().find(function(row){return row.id===currentJobId});if(job&&job.r2&&job.status!=='completed'&&job.status!=='timed_out'&&job.status!=='uploading')refreshJob(true)}
       }
        setInterval(pollVisible,8000);
        setInterval(updateElapsedTimer,1000);
