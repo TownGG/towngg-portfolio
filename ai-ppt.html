@@ -324,6 +324,13 @@
     .task[data-state="completed"] .status:before{background:#35b99d}
     .task-right .button{font-size:12px;padding:10px 13px}
     .task-detail{background:#ffffffaf!important;color:#5b6a95!important;border-color:#dbe3f5!important}
+    #tasks-view .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 15px}
+    #tasks-view .section-head h2{font-size:18px;margin:0}
+    #tasks-view .section-head p{display:none}
+    #tasks-view #clear-records{font-size:12px;padding:8px 12px;white-space:nowrap;background:#ffffffb8;color:#65779b;border:1px solid #d9e2f4;border-radius:12px}
+    .task-right .task-remove,.task-right .task-cancel{font-size:12px;color:#8a7189;background:#fff9;border:1px solid #e6dce8;box-shadow:none}
+    .task-right .task-remove:hover,.task-right .task-cancel:hover{color:#ba445d;border-color:#efb7c6;background:#fff4f7}
+    #job-cancel{color:#a04d6d;border-color:#e7c3d5;background:#fff7fc}
     .job-detail.is-complete .job-flow,.job-detail.is-complete .job-progress-label,.job-detail.is-complete .job-meter{display:none}
     .job-detail.is-complete{gap:20px}
     @media(max-width:780px){
@@ -514,7 +521,7 @@
          <div class="job-live"><span class="job-live-orb" aria-hidden="true"></span><strong id="job-live-label">正在准备任务</strong><span id="job-live-detail">任务状态会在这里更新</span><span id="job-check" class="job-check">等待首次检查</span></div>
          <div id="job-status" class="job-hint" aria-live="polite">正在准备提交…</div>
         <div id="job-complete" class="job-complete" hidden><span class="job-complete-mark" aria-hidden="true">✓</span><div><strong>你的 PPT 已设计完成</strong><p id="job-complete-meta">高品质 PPTX 已准备好下载。</p><span id="job-complete-duration" class="job-complete-duration">总耗时同步中</span></div></div>
-        <div class="job-actions"><button class="button" id="job-back" type="button">返回我的任务</button><button class="button" id="job-refresh" type="button">刷新进度</button><button class="button" id="job-preview" type="button" hidden>预览 PPT</button><button class="button primary" id="job-download" type="button" hidden>下载 PPT</button></div><div class="job-hint" id="job-download-message" role="status" aria-live="polite" hidden></div></div></section>
+        <div class="job-actions"><button class="button" id="job-back" type="button">返回我的任务</button><button class="button" id="job-refresh" type="button">刷新进度</button><button class="button" id="job-cancel" type="button" hidden>终止任务</button><button class="button" id="job-preview" type="button" hidden>预览 PPT</button><button class="button primary" id="job-download" type="button" hidden>下载 PPT</button></div><div class="job-hint" id="job-download-message" role="status" aria-live="polite" hidden></div></div></section>
       <footer class="standalone-footer">TGG AI · 让每一页，都惊艳呈现</footer>
     </main>
   </div>
@@ -544,12 +551,12 @@
   <script>
     (function(){
       'use strict';
-      var KEY='towngg_admin_upload_key', RECORDS='tgg_ai_slides_frontend_tasks_v1';
+      var KEY='towngg_admin_upload_key', RECORDS='tgg_ai_slides_frontend_tasks_v1', PPT_CANCEL_ENABLED=false;
       var $=function(id){return document.getElementById(id)}, sessionKey='', activeFile=null, currentJobId='';
       var lock=$('lock'), app=$('app'), password=$('password'), msg=$('gate-error'), toastTimer;
       function toast(text){var el=$('toast');el.textContent=text;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.hidden=true},4500)}
       function localKey(){try{return localStorage.getItem(KEY)||''}catch(e){return ''}}
-      function showApp(){lock.hidden=true;app.hidden=false;showTab('studio');renderTasks();fetch('/api/admin/ppt-health',{method:'POST',headers:{'X-Admin-Key':sessionKey},cache:'no-store'}).then(function(response){if(!response.ok)throw Error('服务暂不可用');return response.json()}).then(function(data){$('upload-limit').textContent='支持 PPT、Word、截图、PNG 等多种格式 · 单文件最大 '+(data&&data.r2Configured?'200 MB':'8 MB');document.querySelector('.engine-state').textContent=data&&(data.r2Configured||data.configured)?'可用':'维护中'}).catch(function(){$('upload-limit').textContent='支持 PPT、Word、截图、PNG 等多种格式';document.querySelector('.engine-state').textContent='连接异常'})}
+      function showApp(){lock.hidden=true;app.hidden=false;showTab('studio');renderTasks();fetch('/api/admin/ppt-health',{method:'POST',headers:{'X-Admin-Key':sessionKey},cache:'no-store'}).then(function(response){if(!response.ok)throw Error('服务暂不可用');return response.json()}).then(function(data){PPT_CANCEL_ENABLED=Boolean(data&&data.cancelSupported);$('upload-limit').textContent='支持 PPT、Word、截图、PNG 等多种格式 · 单文件最大 '+(data&&data.r2Configured?'200 MB':'8 MB');document.querySelector('.engine-state').textContent=data&&(data.r2Configured||data.configured)?'可用':'维护中';renderTasks()}).catch(function(){PPT_CANCEL_ENABLED=false;$('upload-limit').textContent='支持 PPT、Word、截图、PNG 等多种格式';document.querySelector('.engine-state').textContent='连接异常'})}
       function showLock(){sessionKey='';lock.hidden=false;app.hidden=true;password.value='';msg.textContent=''}
       async function verify(key){var res=await fetch('/api/admin/gallery-list',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':key},body:'{}',cache:'no-store'});var data=await res.json().catch(function(){return null});if(!res.ok||!data||data.success!==true)throw new Error('访问密码错误或验证服务暂不可用');return true}
       async function login(key,remember){var btn=$('unlock');btn.disabled=true;btn.textContent='正在验证…';msg.textContent='';try{await verify(key);sessionKey=key;if(remember){try{localStorage.setItem(KEY,key)}catch(e){}}else{try{localStorage.removeItem(KEY)}catch(e){}}showApp()}catch(e){msg.textContent=e.message||'验证失败'}finally{btn.disabled=false;btn.textContent='解锁工作台'}}
@@ -578,6 +585,7 @@
       function updateRecord(job){saveRecords([job].concat(loadRecords().filter(function(row){return row.id!==job.id})));renderTasks()}
       function jobStatusLabel(job){
         if(!job.automated)return '历史记录';
+        if(job.status==='cancelled')return '已终止';
         if(job.status==='completed')return '已完成 · 可下载';
         if(job.status==='exporting')return '正在生成 PPTX';
         if(job.status==='designing')return job.totalPages?'AI 设计中 · 第 '+Math.min((job.completedPages||0)+1,job.totalPages)+' 页':'AI 已接单';
@@ -632,6 +640,7 @@
         $('job-check').hidden=completed;
         if(completed)$('job-check').textContent='已完成';else if(lastJobCheck&&lastJobCheck.id===job.id)$('job-check').textContent='上次检查 '+lastJobCheck.time;
         $('job-download').hidden=!completed;
+        $('job-cancel').hidden=!PPT_CANCEL_ENABLED||!job.r2||completed||job.status==='cancelled';
         $('job-preview').hidden=!PPT_PREVIEW_ENABLED||!completed||!job.r2;
         $('job-complete').hidden=!completed;
         if(completed){
@@ -661,7 +670,7 @@
         document.querySelectorAll('.task-elapsed').forEach(function(element){element.textContent=' · 用时 '+formatElapsed(element.dataset.createdAt)});
       }
       async function apiPpt(action,body,additional){var response=await fetch('/api/admin/ppt-'+action,{method:'POST',headers:Object.assign({'X-Admin-Key':sessionKey},additional||{},body instanceof Blob?{}:{'Content-Type':'application/json'}),body:body instanceof Blob?body:JSON.stringify(body),cache:'no-store'});var data=await response.json().catch(function(){return null});if(!response.ok||!data||!data.success)throw Error(data&&data.error||'服务器请求失败（'+response.status+'）');return data}
-      function mergeTaskState(job,state){job.status=state.status;job.completedPages=state.completedPages||0;job.totalPages=state.totalPages||0;if(state.completedAt)job.completedAt=state.completedAt;job.previewPages=Array.isArray(state.previewPages)?state.previewPages.filter(function(page){return Number.isInteger(page)&&page>=1&&page<=job.totalPages}):[];return job}
+      function mergeTaskState(job,state){job.status=state.status;job.completedPages=state.completedPages||0;job.totalPages=state.totalPages||0;if(state.completedAt)job.completedAt=state.completedAt;if(state.cancelledAt)job.cancelledAt=state.cancelledAt;job.previewPages=Array.isArray(state.previewPages)?state.previewPages.filter(function(page){return Number.isInteger(page)&&page>=1&&page<=job.totalPages}):[];return job}
       async function refreshJob(silent){
         if(checkingJob)return;
         var job=loadRecords().find(function(row){return row.id===currentJobId});
@@ -677,7 +686,7 @@
       }
       async function refreshAllTasks(){
         if(checkingTasks||document.hidden||$('tasks-view').hidden)return;
-        var rows=loadRecords(),pending=rows.filter(function(job){return job.r2&&job.status!=='completed'&&job.status!=='uploading'});
+        var rows=loadRecords(),pending=rows.filter(function(job){return job.r2&&job.status!=='completed'&&job.status!=='cancelled'&&job.status!=='uploading'});
         if(!pending.length)return;
         checkingTasks=true;
         var selection=pending.slice(taskBatchOffset,taskBatchOffset+5);
@@ -700,6 +709,19 @@
       document.addEventListener('visibilitychange',function(){if(!document.hidden)pollVisible()});
       window.addEventListener('focus',pollVisible);
       $('job-back').addEventListener('click',function(){showTab('tasks')});$('job-refresh').addEventListener('click',function(){refreshJob(false)});
+      async function cancelTask(job){
+        if(!PPT_CANCEL_ENABLED||!job||!job.r2||['completed','cancelled'].includes(job.status))return;
+        if(!confirm('确定终止这笔任务吗？官网将拒绝后续进度和成品回传，但已经在 ChatGPT 中运行的设计无法由网页直接强制中断。'))return;
+        try{
+          var response=await apiPpt('cancel',{id:job.id});
+          var record=loadRecords().find(function(row){return row.id===job.id})||job;
+          record.status='cancelled';record.cancelledAt=response.cancelledAt;
+          updateRecord(record);
+          if(currentJobId===job.id&&!$('job-view').hidden)paintJob(record);
+          toast('官网已终止该任务，后续成品将不再接收');
+        }catch(error){toast('终止失败：'+error.message)}
+      }
+      $('job-cancel').addEventListener('click',function(){cancelTask(loadRecords().find(function(job){return job.id===currentJobId}))});
       var downloadBusy=false,lastDownload=null;
       function downloadModalState(kind,title,description,bytes,phase,note,loaded,total){
         var overlay=$('ppt-download-overlay'),track=$('ppt-download-track');
@@ -928,7 +950,7 @@
             try{await uploadOne(index)}catch(error){failure=error;return}
           }
         }
-        await Promise.all(Array.from({length:Math.min(5,chunks)},function(){return worker()}));
+        await Promise.all(Array.from({length:Math.min(1,chunks)},function(){return worker()}));
         if(failure){job.status='upload_failed';job.uploadError=failure.message;updateRecord(job);paintJob(job);throw failure}
         button.textContent='正在确认上传…';
         var completed=await apiPpt('complete',{id:init.id,uploadId:init.uploadId,parts:parts});
@@ -1002,6 +1024,8 @@
             var download=document.createElement('button');download.className='button task-download';download.textContent='下载 PPT';download.addEventListener('click',function(){downloadPpt(job,download,null)});right.append(download);
           }
           var detail=document.createElement('button');detail.className='button task-detail';detail.textContent=job.status==='completed'?'查看详情':'查看进度';detail.addEventListener('click',function(){paintJob(job);refreshJob()});right.append(detail);
+          if(PPT_CANCEL_ENABLED&&job.r2&&!['completed','cancelled'].includes(job.status)){var cancel=document.createElement('button');cancel.className='button task-cancel';cancel.textContent='终止';cancel.addEventListener('click',function(){cancelTask(job)});right.append(cancel)}
+          var remove=document.createElement('button');remove.className='button task-remove';remove.textContent='删除';remove.setAttribute('aria-label','从此设备删除任务记录');remove.addEventListener('click',function(){if(!confirm('仅从此设备移除这条记录？官网任务和成品不会被删除。'))return;saveRecords(loadRecords().filter(function(row){return row.id!==job.id}));renderTasks();toast('本地任务记录已移除')});right.append(remove);
           box.append(left,right);list.append(box);
         });
         lookupCompletedDurations();

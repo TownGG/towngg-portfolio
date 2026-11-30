@@ -60,7 +60,7 @@ export default {
     const isMessageBoardDelete = url.pathname.endsWith("/api/admin/message-board-delete");
     const isPptHealth = url.pathname.endsWith("/api/admin/ppt-health");
     const isPptSubmit = url.pathname.endsWith("/api/admin/ppt-submit");
-    const pptAction = ["init", "text", "part", "complete", "status", "list", "preview", "result", "result-link"].find(action => url.pathname.endsWith("/api/admin/ppt-" + action));
+    const pptAction = ["init", "text", "part", "complete", "status", "list", "cancel", "preview", "result", "result-link"].find(action => url.pathname.endsWith("/api/admin/ppt-" + action));
     const isPptSource = url.pathname.endsWith("/api/admin/ppt-source");
     const isPptDownload = url.pathname.endsWith("/api/admin/ppt-download");
     const isPptAgent = url.pathname.endsWith("/api/admin/ppt-agent");
@@ -79,7 +79,7 @@ export default {
       authorize(request, env);
 
       if (isPptHealth) {
-        return jsonResponse({ success: true, configured: Boolean(env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN), r2Configured: Boolean(env.PPT_FILES) });
+        return jsonResponse({ success: true, configured: Boolean(env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN), r2Configured: Boolean(env.PPT_FILES), cancelSupported: Boolean(env.PPT_FILES) });
       }
       if (pptAction) return await handlePptStorage(request, env, pptAction);
       if (isPptSubmit) {
@@ -1589,9 +1589,23 @@ async function handlePptStorage(request, env, action) {
   const body = await request.json();
   const task = await pptReadTask(bucket, String(body.id || ""));
   if (!task) return pptError("未找到任务", 404);
+  if (action === "cancel") {
+    if (task.status === "completed") return pptError("任务已完成，不能终止", 409);
+    if (task.status === "cancelled") return jsonResponse({ success: true, id: task.id, status: "cancelled", cancelledAt: task.cancelledAt });
+    if (task.status === "uploading" && task.uploadId) {
+      try { await bucket.resumeMultipartUpload(task.sourceKey || pptSourceKey(task.id), task.uploadId).abort(); }
+      catch (error) { console.error("PPT multipart cancel warning", String(error?.message || error)); }
+    }
+    task.status = "cancelled";
+    task.cancelledAt = new Date().toISOString();
+    task.updatedAt = task.cancelledAt;
+    delete task.uploadId;
+    await pptWriteTask(bucket, task);
+    return jsonResponse({ success: true, id: task.id, status: "cancelled", cancelledAt: task.cancelledAt });
+  }
   if (action === "status") {
     const result = await bucket.head(pptResultKey(task.id));
-    return jsonResponse({ success: true, id: task.id, status: result ? "completed" : task.status, name: task.name, size: task.size, createdAt: task.createdAt, hasResult: Boolean(result), emailError: Boolean(task.emailError), completedPages: task.completedPages || 0, totalPages: task.totalPages || 0, previewPages: task.previewPages || [] });
+    return jsonResponse({ success: true, id: task.id, status: result ? "completed" : task.status, name: task.name, size: task.size, createdAt: task.createdAt, hasResult: Boolean(result), emailError: Boolean(task.emailError), cancelledAt: task.cancelledAt || null, completedPages: task.completedPages || 0, totalPages: task.totalPages || 0, previewPages: task.previewPages || [] });
   }
   if (action === "result") {
     const result = await bucket.get(pptResultKey(task.id));
@@ -1665,7 +1679,7 @@ async function handlePptAgent(request, env) {
   const action = request.headers.get("X-Ppt-Agent-Action") || "";
   const task = await pptReadTask(bucket, id);
   if (!task || !token || token !== task.agentToken || Date.now() > task.agentExpiresAt) return pptError("回传凭证无效或已过期", 403);
-  if (task.status === "uploading" || task.status === "completed") return pptError("任务当前不可修改", 409);
+  if (task.status === "uploading" || task.status === "completed" || task.status === "cancelled") return pptError("任务当前不可修改", 409);
   if (action === "preview") {
     const page = Number(request.headers.get("X-Ppt-Page"));
     if (!task.totalPages || !["designing", "exporting"].includes(task.status)) return pptError("请先开始逐页设计", 409);

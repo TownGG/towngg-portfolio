@@ -77,6 +77,26 @@ try {
   assert.equal(done.event, 'ppt.task.completed');
   assert.equal(done.taskId, task.id);
   assert.equal(JSON.parse(objects.get('tasks/' + task.id + '.json')).status, 'completed');
+  const second = await (await worker.fetch(new Request('https://towngg.com/api/admin/ppt-text', {
+    method: 'POST', headers: { 'X-Admin-Key': 'admin' },
+    body: JSON.stringify({ prompt: '请制作一页可取消的测试任务' })
+  }), env)).json();
+  const secondRecord = JSON.parse(objects.get('tasks/' + second.id + '.json'));
+  const cancelled = await worker.fetch(new Request('https://towngg.com/api/admin/ppt-cancel', {
+    method: 'POST', headers: { 'X-Admin-Key': 'admin' },
+    body: JSON.stringify({ id: second.id })
+  }), env);
+  assert.equal(cancelled.status, 200);
+  assert.equal((await cancelled.json()).status, 'cancelled');
+  assert.equal(JSON.parse(objects.get('tasks/' + second.id + '.json')).status, 'cancelled');
+  const blocked = await worker.fetch(new Request('https://towngg.com/api/admin/ppt-agent', {
+    method: 'POST', headers: {
+      'X-Ppt-Id': second.id, 'X-Ppt-Agent-Token': secondRecord.agentToken,
+      'X-Ppt-Agent-Action': 'start'
+    }, body: JSON.stringify({ totalPages: 1, completedPages: 0 })
+  }), env);
+  assert.equal(blocked.status, 409);
+  assert.equal(remoteFiles.has('/done/' + second.id + '.json'), false);
   console.log('Dropbox notification bridge: PASS');
 } finally {
   globalThis.fetch = previousFetch;
