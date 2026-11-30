@@ -60,7 +60,7 @@ export default {
     const isMessageBoardDelete = url.pathname.endsWith("/api/admin/message-board-delete");
     const isPptHealth = url.pathname.endsWith("/api/admin/ppt-health");
     const isPptSubmit = url.pathname.endsWith("/api/admin/ppt-submit");
-    const pptAction = ["init", "text", "part", "complete", "status", "list", "preview", "result", "result-link"].find(action => url.pathname.endsWith("/api/admin/ppt-" + action));
+    const pptAction = ["init", "text", "part", "complete", "submit", "discard", "status", "list", "preview", "result", "result-link"].find(action => url.pathname.endsWith("/api/admin/ppt-" + action));
     const isPptSource = url.pathname.endsWith("/api/admin/ppt-source");
     const isPptDownload = url.pathname.endsWith("/api/admin/ppt-download");
     const isPptSlide = url.pathname.endsWith("/api/admin/ppt-slide");
@@ -1525,7 +1525,7 @@ async function handlePptStorage(request, env, action) {
     const tasks = (await Promise.all(keys.map(async object => {
       const id = object.key.slice("tasks/".length, -".json".length);
       const task = await pptReadTask(bucket, id);
-      if (!task) return null;
+      if (!task || task.draft) return null;
       const result = await bucket.head(pptResultKey(id));
       return {
         id, name: task.name || "", size: task.size || 0,
@@ -1555,11 +1555,11 @@ async function handlePptStorage(request, env, action) {
     const size = Number(body.size);
     const prompt = String(body.prompt || "").trim();
     if (!filename || !Number.isSafeInteger(size) || size < 1 || size > PPT_R2_MAX_BYTES) return pptError("单个文件大小应在 1 字节至 200 MB 之间", 413);
-    if (!pptValidPrompt(prompt)) return pptError("设计说明应为 4～6000 字");
+    if (!body.draft && !pptValidPrompt(prompt)) return pptError("设计说明应为 4～6000 字");
     const id = pptNewId();
     const sourceKey = pptNewSourceKey(id);
     const upload = await bucket.createMultipartUpload(sourceKey);
-    const task = { id, name: filename, size, prompt, sourceKey, createdAt: new Date().toISOString(), status: "uploading", uploadId: upload.uploadId, sourceToken: crypto.randomUUID(), sourceExpiresAt: Date.now() + PPT_SOURCE_LINK_MS, agentToken: crypto.randomUUID(), agentExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 };
+    const task = { id, name: filename, size, prompt, sourceKey, createdAt: new Date().toISOString(), status: "uploading", draft: Boolean(body.draft), draftExpiresAt: body.draft ? Date.now() + 24 * 60 * 60 * 1000 : undefined, uploadId: upload.uploadId, sourceToken: crypto.randomUUID(), sourceExpiresAt: Date.now() + PPT_SOURCE_LINK_MS, agentToken: crypto.randomUUID(), agentExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 };
     await pptWriteTask(bucket, task);
     return jsonResponse({ success: true, id, uploadId: upload.uploadId, chunkSize: PPT_CHUNK_BYTES, createdAt: task.createdAt });
   }
@@ -1592,6 +1592,28 @@ async function handlePptStorage(request, env, action) {
   const body = await request.json();
   const task = await pptReadTask(bucket, String(body.id || ""));
   if (!task) return pptError("未找到任务", 404);
+  if (action === "discard") {
+    if (!task.draft) return pptError("只能撤销未提交的临时素材", 409);
+    if (task.uploadId) await bucket.resumeMultipartUpload(task.sourceKey || pptSourceKey(task.id), task.uploadId).abort().catch(() => {});
+    await bucket.delete(task.sourceKey || pptSourceKey(task.id));
+    await bucket.delete(pptTaskKey(task.id));
+    return jsonResponse({ success: true });
+  }
+  if (action === "submit") {
+    if (!task.draft && task.status === "uploaded" && task.emailError) return pptNotifyIntake(request, env, bucket, task);
+    if (!task.draft && task.status === "email_sent") return jsonResponse({ success: true, id: task.id, status: task.status, createdAt: task.createdAt });
+    if (!task.draft || task.status !== "ready") return pptError("请先完成素材上传", 409);
+    if (Date.now() > task.draftExpiresAt) return pptError("临时素材已过期，请重新选择文件", 410);
+    const prompt = String(body.prompt || "").trim();
+    if (!pptValidPrompt(prompt)) return pptError("设计说明应为 4～6000 字");
+    task.prompt = prompt;
+    task.draft = false;
+    task.status = "uploaded";
+    task.createdAt = new Date().toISOString();
+    delete task.draftExpiresAt;
+    await pptWriteTask(bucket, task);
+    return pptNotifyIntake(request, env, bucket, task);
+  }
   if (action === "status") {
     const result = await bucket.head(pptResultKey(task.id));
     return jsonResponse({ success: true, id: task.id, status: result ? "completed" : task.status, name: task.name, size: task.size, createdAt: task.createdAt, hasResult: Boolean(result), emailError: Boolean(task.emailError), cancelledAt: task.cancelledAt || null, completedPages: task.completedPages || 0, totalPages: task.totalPages || 0, previewPages: task.previewPages || [] });
@@ -1618,10 +1640,10 @@ async function handlePptStorage(request, env, action) {
   const expected = Math.ceil(task.size / PPT_CHUNK_BYTES);
   if (parts.length !== expected || parts.some((p, i) => p.partNumber !== i + 1 || typeof p.etag !== "string" || !p.etag)) return pptError("上传分片不完整");
   await bucket.resumeMultipartUpload(task.sourceKey || pptSourceKey(task.id), task.uploadId).complete(parts);
-  task.status = "uploaded";
+  task.status = task.draft ? "ready" : "uploaded";
   delete task.uploadId;
   await pptWriteTask(bucket, task);
-  return pptNotifyIntake(request, env, bucket, task);
+  return task.draft ? jsonResponse({ success: true, id: task.id, status: "ready", createdAt: task.createdAt }) : pptNotifyIntake(request, env, bucket, task);
 }
 
 async function handlePptSource(request, env) {
