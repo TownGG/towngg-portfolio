@@ -628,7 +628,7 @@
          $('job-bar').style.width=visiblePercent+'%';
          $('job-meter').setAttribute('aria-valuenow',String(visiblePercent));
         $('job-live-label').textContent=completed?'PPT 已完成':job.status==='uploading'?'正在上传素材':designing?'AI 正在设计第 '+Math.min(done+1,total||1)+' 页':exporting?'正在合成 PPT':waiting?'等待 AI 开始设计':'正在更新进度';
-        $('job-live-detail').textContent=completed?'点击下方按钮下载':job.status==='uploading'?'上传 '+Math.round(job.progress||0)+'%':designing?'已完成 '+done+' / '+(total||'?')+' 页':exporting?'全部 '+total+' 页已设计完成':waiting?'开始设计后将显示逐页进度':'请稍候';
+        $('job-live-detail').textContent=completed?'点击下方按钮下载':job.status==='uploading'?'服务器已确认 '+(job.confirmedParts||0)+' / '+(job.totalParts||'?')+' 个分片':designing?'已完成 '+done+' / '+(total||'?')+' 页':exporting?'全部 '+total+' 页已设计完成':waiting?'开始设计后将显示逐页进度':'请稍候';
         $('job-check').hidden=completed;
         if(completed)$('job-check').textContent='已完成';else if(lastJobCheck&&lastJobCheck.id===job.id)$('job-check').textContent='上次检查 '+lastJobCheck.time;
         $('job-download').hidden=!completed;
@@ -895,7 +895,7 @@
       function postWithUploadProgress(path,body,headers,onProgress){return new Promise(function(resolve,reject){var xhr=new XMLHttpRequest();xhr.open('POST',path,true);xhr.timeout=90000;Object.keys(headers||{}).forEach(function(key){xhr.setRequestHeader(key,headers[key])});xhr.upload.onprogress=function(event){if(event.lengthComputable&&event.total>0)onProgress(event.loaded,event.total)};xhr.onerror=function(){reject(Error('上传网络连接中断，请重试'))};xhr.ontimeout=function(){reject(Error('上传请求 90 秒无响应，准备重试'))};xhr.onabort=function(){reject(Error('上传已中断'))};xhr.onload=function(){var data;try{data=JSON.parse(xhr.responseText)}catch(e){data=null}if(xhr.status<200||xhr.status>=300||!data||!data.success){reject(Error(data&&data.error||'服务器请求失败（'+xhr.status+'）'));return}resolve(data)};xhr.send(body)})}
       async function uploadMaterial(file,brief,button){
         var init=await apiPpt('init',{name:file.name,size:file.size,prompt:brief});
-        var job={id:init.id,name:file.name,size:file.size,brief:brief,createdAt:init.createdAt,status:'uploading',progress:0,automated:true,r2:true};
+        var job={id:init.id,name:file.name,size:file.size,brief:brief,createdAt:init.createdAt,status:'uploading',progress:0,confirmedParts:0,totalParts:Math.ceil(file.size/init.chunkSize),automated:true,r2:true};
         updateRecord(job);paintJob(job);
         var chunks=Math.ceil(file.size/init.chunkSize),parts=new Array(chunks),partLoaded=new Array(chunks).fill(0),nextPart=0,failure=null,lastProgress=-1;
         function showUploadProgress(){
@@ -913,7 +913,7 @@
                 'X-Admin-Key':sessionKey,'X-Ppt-Id':init.id,'X-Ppt-Upload-Id':init.uploadId,'X-Ppt-Part':String(index+1)
               },function(loaded){partLoaded[index]=Math.min(slice.size,loaded);showUploadProgress()});
               parts[index]={partNumber:part.partNumber,etag:part.etag};
-              partLoaded[index]=slice.size;showUploadProgress();updateRecord(job);
+              partLoaded[index]=slice.size;job.confirmedParts++;showUploadProgress();updateRecord(job);paintJob(job);
               return;
             }catch(error){
               partLoaded[index]=0;showUploadProgress();
