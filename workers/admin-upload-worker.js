@@ -1453,7 +1453,7 @@ async function pptNotifyIntake(request, env, bucket, task) {
     "任务类型：" + (task.sourceKey || task.size ? "上传素材" : "纯文字创作"),
     "文件名：" + (task.sourceKey || task.size ? task.name : "无（用户仅提供文字）"),
     "文件大小：" + task.size + " 字节",
-    "用户设计说明（这是风格、内容及其他要求的唯一依据）：" + task.prompt
+    task.prompt ? "用户设计说明：" + task.prompt : "用户未填写设计说明：请完整阅读上传素材，自主选择适合内容的设计方向与统一视觉风格。若素材是 PPT，保留原有页数、内容顺序、关键数据和文字，在此基础上优化设计。"
   ];
   if (task.sourceKey || task.size) {
     const link = new URL(request.url);
@@ -1467,7 +1467,7 @@ async function pptNotifyIntake(request, env, bucket, task) {
     "结果回传接口（POST）：" + new URL("/api/admin/ppt-agent", request.url).href,
     "结果回传凭证（仅限本任务，7 日有效）：" + task.agentToken,
     "逐页进度规则：开始制作前先用 X-Ppt-Agent-Action: start 回传 totalPages 和 completedPages:0；每制作完一页，立即用 progress 回传真实 completedPages，全部页面完成后才上传成品 PPTX。",
-    "可选真实缩略图：每完成一页，可先将该页缩放为不超过 1MB 的 PNG/JPEG/WebP 图片，向上述结果回传接口 POST 二进制图片，并设置 X-Ppt-Id、X-Ppt-Agent-Token、X-Ppt-Agent-Action: preview、X-Ppt-Page: 页码、Content-Type: image/png 或 image/jpeg 或 image/webp。然后再发送该页 progress。禁止回传假图片，缩略图失败不应中断 PPT 制作。",
+    "缩略图规则：不生成、不回传缩略图；只回传逐页真实完成进度和最终 PPTX。",
     "制作规则：先分析用户文字及可用素材。若为 PPT，请完整保留原稿每页内容和页数；若为文档、图片或纯文字，请理解信息并合理规划幻灯片。所有页面必须分别生成为完整的 16:9 图片，统一视觉风格，再将图片逐页整合为 PPTX。不要用 PPT 模板或 PPT Skill 直接排版生成设计。",
     "说明：邮件仅是任务通知；必须由接单代理执行设计并通过结果回传接口交付。"
   );
@@ -1555,7 +1555,7 @@ async function handlePptStorage(request, env, action) {
     const size = Number(body.size);
     const prompt = String(body.prompt || "").trim();
     if (!filename || !Number.isSafeInteger(size) || size < 1 || size > PPT_R2_MAX_BYTES) return pptError("单个文件大小应在 1 字节至 200 MB 之间", 413);
-    if (!body.draft && !pptValidPrompt(prompt)) return pptError("设计说明应为 4～6000 字");
+    if (prompt.length > PPT_PROMPT_MAX_LENGTH) return pptError("设计说明不可超过 6000 字");
     const id = pptNewId();
     const sourceKey = pptNewSourceKey(id);
     const upload = await bucket.createMultipartUpload(sourceKey);
@@ -1605,7 +1605,7 @@ async function handlePptStorage(request, env, action) {
     if (!task.draft || task.status !== "ready") return pptError("请先完成素材上传", 409);
     if (Date.now() > task.draftExpiresAt) return pptError("临时素材已过期，请重新选择文件", 410);
     const prompt = String(body.prompt || "").trim();
-    if (!pptValidPrompt(prompt)) return pptError("设计说明应为 4～6000 字");
+    if (prompt.length > PPT_PROMPT_MAX_LENGTH) return pptError("设计说明不可超过 6000 字");
     task.prompt = prompt;
     task.draft = false;
     task.status = "uploaded";
@@ -1931,14 +1931,14 @@ async function handlePptIntake(request, env) {
   const prompt = String(form.get("prompt") || "").trim();
   if (!(file instanceof File)) return jsonResponse({ success: false, error: "请选择素材文件" }, 400);
   if (!file.size || file.size > PPT_MAX_BYTES) return jsonResponse({ success: false, error: "当前单个文件最大为 8 MB" }, 413);
-  if (!pptValidPrompt(prompt)) return jsonResponse({ success: false, error: "设计说明应为 4～6000 字" }, 400);
+  if (prompt.length > PPT_PROMPT_MAX_LENGTH) return jsonResponse({ success: false, error: "设计说明不可超过 6000 字" }, 400);
   const bytes = new Uint8Array(await file.arrayBuffer());
 
   const id = pptNewId();
   const name = file.name.replace(/[\r\n"\\/]/g, "_").slice(0, 160);
   const body = [
     "TGG AI PPT 官网自动接单", "任务 ID：" + id, "文件名：" + name,
-    "用户设计说明（唯一设计依据）：" + prompt,
+    prompt ? "用户设计说明：" + prompt : "用户未填写设计说明：请分析附件素材，自主选择适合的视觉风格和优化方案；若为 PPT，保留原稿页数、内容顺序、关键文字与数据。",
     "制作规则：分析素材和用户说明。PPT 保持原稿内容与页数；其他文件合理规划页面。每页独立生图，16:9，统一视觉，最终合成 PPTX，不用 PPT Skill 直接排版。",
     "邮件由官网后台自动发送，原始素材已作为附件包含。"
   ].join("\n");
