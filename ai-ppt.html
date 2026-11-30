@@ -477,6 +477,7 @@
       #job-view:not([hidden]) .job-actions #job-download{box-shadow:0 7px 16px #7582eb3a}
     }
     .task.glass{cursor:pointer}.task.glass:hover{border-color:#acb9ef;box-shadow:0 12px 30px #7d90cf25;transform:translateY(-2px)}.task.glass:focus-visible{outline:3px solid #746af1;outline-offset:3px}.task.glass .task-right button{cursor:pointer}
+    .task.glass{position:relative}.task.glass.is-new{border-color:#a69cf7;box-shadow:0 6px 25px #8172eb2b,inset 0 1px #fff}.task.glass.is-new .task-copy{padding-top:10px}.task.glass .task-new{position:absolute;z-index:2;top:-10px;left:16px;margin:0;display:inline-flex;align-items:center;justify-content:center;min-width:54px;height:25px;padding:0 11px;border:1px solid #ffffffbc;border-radius:8px;background:linear-gradient(110deg,#427cff,#7950f4 58%,#b74bf4);box-shadow:0 6px 16px #7163e87a,0 0 0 3px #f5f4ffb8;color:white;font-size:11px;font-weight:900;letter-spacing:.08em;line-height:1}
   </style>
 </head>
 <body>
@@ -1207,7 +1208,7 @@
         var rows=all.filter(function(job){return !query||[job.brief,job.name,job.id,jobStatusLabel(job)].some(function(value){return String(value||'').toLowerCase().includes(query)})});list.replaceChildren();
         if(!rows.length){list.innerHTML='<div class="empty"><strong>'+(all.length?'没有找到匹配的任务':'还没有设计任务')+'</strong><p>'+(all.length?'试试其他关键词或任务编号。':'回到创作工作台，创建你的第一个 PPT 设计任务。')+'</p></div>';return}
         rows.forEach(function(job){
-          var box=document.createElement('article');box.className='task glass';box.dataset.state=job.status;box.tabIndex=0;box.setAttribute('aria-label','查看任务：'+(job.brief||job.name||job.id));
+          var box=document.createElement('article');box.className='task glass';box.dataset.state=job.status;box.tabIndex=0;box.classList.toggle('is-new',!job.viewedAt);box.setAttribute('aria-label','查看任务：'+(job.brief||job.name||job.id));
           function openDetail(){job.viewedAt=new Date().toISOString();saveRecords(loadRecords().map(function(row){return row.id===job.id?Object.assign({},row,{viewedAt:job.viewedAt}):row}));renderTasks();paintJob(job);refreshJob()}
           box.addEventListener('click',function(event){if(event.target.closest('button,a,input,textarea'))return;openDetail()});
           box.addEventListener('keydown',function(event){if(event.target!==box||(event.key!=='Enter'&&event.key!==' '))return;event.preventDefault();openDetail()});
@@ -1215,7 +1216,7 @@
           box.classList.toggle('is-processing',processing);
           var left=document.createElement('div'),h=document.createElement('h3'),p=document.createElement('p');left.className='task-copy';
           h.textContent=job.brief&&job.brief.trim()?job.brief.trim():job.name;h.title=h.textContent;
-          if(!job.viewedAt){var tag=document.createElement('span');tag.className='task-new';tag.textContent='NEW';h.append(tag)}
+          if(!job.viewedAt){var tag=document.createElement('span');tag.className='task-new';tag.textContent='NEW';box.append(tag)}
           p.textContent=new Date(job.createdAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})+(job.size?' · 已附素材':' · 文字创作');p.title=job.id;left.append(h,p);
           if(processing){var elapsed=document.createElement('span');elapsed.className='task-elapsed';elapsed.dataset.createdAt=job.createdAt||'';elapsed.textContent=' · 用时 '+formatElapsed(job.createdAt);p.append(elapsed)}
           if(job.status==='completed'){var duration=document.createElement('span');duration.className='task-duration';duration.textContent=' · '+completedDurationLabel(job);p.append(duration)}
