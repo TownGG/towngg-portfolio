@@ -485,6 +485,28 @@
       .main{min-height:calc(100dvh - 60px)}
     }
     .task-right .task-remove{order:2}.task-right .task-download{order:3;margin-left:0}
+    /* Upload feedback: real byte progress, moving highlight, and completion state. */
+    .file-selected{position:relative;isolation:isolate;overflow:hidden;padding-bottom:23px;transition:border-color .25s,box-shadow .25s,background .25s}
+    .file-selected .file-meta{flex:1;min-width:0;position:relative;z-index:1}
+    .file-selected .file-icon,.file-selected .remove{position:relative;z-index:1;flex-shrink:0}
+    .file-selected .file-progress-track{position:absolute;left:15px;right:15px;bottom:10px;height:6px;border-radius:999px;overflow:hidden;background:#d2def5;box-shadow:inset 0 1px 3px #748cbb25}
+    .file-progress-fill{display:block;position:relative;width:var(--file-progress,0%);height:100%;border-radius:inherit;background:linear-gradient(90deg,#41c7ff,#4b81ff 55%,#aa49f2);box-shadow:0 0 11px #7464f17a;transition:width .18s ease-out}
+    .file-selected.is-uploading{border-color:#85abff;box-shadow:0 0 0 3px #728cff13,0 8px 24px #648bdf24;animation:file-upload-glow 2.1s ease-in-out infinite}
+    .file-selected.is-uploading:before{content:"";position:absolute;inset:-80% -35%;pointer-events:none;background:linear-gradient(105deg,transparent 42%,#ffffffad 50%,transparent 58%);transform:translateX(-100%) rotate(7deg);animation:file-upload-shine 2.7s ease-in-out infinite}
+    .file-selected.is-uploading .file-icon{animation:file-icon-breathe 1.5s ease-in-out infinite}
+    .file-selected.is-uploading .file-progress-fill:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,#ffffff00 0 9px,#ffffff70 10px 17px,#ffffff00 18px 27px);background-size:42px 100%;animation:file-progress-flow .65s linear infinite}
+    .file-selected.is-ready{border-color:#9bdcce;background:#edfbf8;box-shadow:0 0 0 2px #39bea512}
+    .file-selected.is-ready .file-progress-fill{background:linear-gradient(90deg,#36bbd2,#35c5a0);box-shadow:none}
+    .file-selected.is-error{border-color:#eaa4b4}.file-selected.is-error .file-progress-fill{background:#e681a2}
+    .composer-file{position:relative;overflow:hidden;padding-bottom:10px}
+    .composer-file.is-uploading:after,.composer-file.is-ready:after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--file-progress,0%);background:linear-gradient(90deg,#42bdfa,#7858ef);transition:width .18s ease-out}
+    .composer-file.is-uploading{animation:file-upload-glow 2.1s ease-in-out infinite}
+    .composer-file.is-ready:after{background:#39c5a4}
+    @keyframes file-upload-glow{0%,100%{box-shadow:0 0 0 2px #648bfa15,0 5px 16px #648bdf15}50%{box-shadow:0 0 0 4px #648bfa27,0 9px 24px #648bdf35}}
+    @keyframes file-upload-shine{0%,12%{transform:translateX(-100%) rotate(7deg)}65%,100%{transform:translateX(100%) rotate(7deg)}}
+    @keyframes file-icon-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.1);filter:drop-shadow(0 0 7px #7f8cff88)}}
+    @keyframes file-progress-flow{to{background-position:42px 0}}
+    @media(prefers-reduced-motion:reduce){.file-selected.is-uploading,.file-selected.is-uploading:before,.file-selected.is-uploading .file-icon,.file-selected.is-uploading .file-progress-fill:after,.composer-file.is-uploading{animation:none}.file-progress-fill,.composer-file:after{transition:none}}
   </style>
 </head>
 <body>
@@ -516,7 +538,7 @@
                 <h3 class="card-title"><span class="number">01</span>添加参考素材（可选）</h3>
                 <input id="file" type="file" hidden>
                 <div id="dropzone" class="upload" tabindex="0" role="button" aria-label="拖入、点击选择或按 Ctrl+V 粘贴参考素材"><div class="upload-icon"><svg class="icon lg" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/></svg></div><strong>拖拽、点击或 Ctrl+V 粘贴素材</strong><small id="upload-limit">支持 PPT、Word、截图、PNG 等多种格式</small><small>也可以只写文字，不必上传文件</small></div>
-                <div id="selected" class="file-selected" hidden><div class="file-icon"><svg class="icon lg" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8"/></svg></div><div><strong id="filename"></strong><small id="filesize"></small></div><button type="button" class="remove" id="remove-file" aria-label="移除文件">×</button></div>
+                <div id="selected" class="file-selected" hidden><div class="file-icon"><svg class="icon lg" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8"/></svg></div><div class="file-meta"><strong id="filename"></strong><small id="filesize"></small></div><button type="button" class="remove" id="remove-file" aria-label="移除文件">×</button><div class="file-progress-track" role="progressbar" aria-label="素材上传进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="file-progress-fill"></span></div></div>
               </div>
               <div class="form-column description-column">
                 <h3 class="card-title"><span class="number">02</span>告诉 AI 你的想法</h3>
@@ -602,6 +624,14 @@
         var label=prepPhase==='uploading'?'素材上传中 '+prepPercent+'%':prepPhase==='ready'?'素材已准备就绪':prepPhase==='error'?'上传失败，请重试':'已选择素材';
         $('filesize').textContent=activeFile?prettySize(activeFile.size)+' · '+label:'';
         $('mobile-filename').textContent=activeFile?activeFile.name+' · '+label:'';
+        $('selected').classList.toggle('is-uploading',prepPhase==='uploading');
+        $('selected').classList.toggle('is-ready',prepPhase==='ready');
+        $('selected').classList.toggle('is-error',prepPhase==='error');
+        $('selected').style.setProperty('--file-progress',Math.max(0,Math.min(100,prepPercent))+'%');
+        $('selected').querySelector('.file-progress-track').setAttribute('aria-valuenow',String(prepPercent));
+        $('mobile-selected').classList.toggle('is-uploading',prepPhase==='uploading');
+        $('mobile-selected').classList.toggle('is-ready',prepPhase==='ready');
+        $('mobile-selected').style.setProperty('--file-progress',Math.max(0,Math.min(100,prepPercent))+'%');
         var button=$('submit');
         if(!submitting){button.disabled=prepPhase==='uploading'||prepPhase==='error';button.textContent=prepPhase==='uploading'?'素材上传中 '+prepPercent+'%':prepPhase==='error'?'上传失败，请重试':'开始 AI 设计';}
       }
