@@ -1047,7 +1047,7 @@
           }
         }
         try{
-          await Promise.all(Array.from({length:Math.min(1,chunks)},function(){return worker()}));
+          await Promise.all(Array.from({length:Math.min(5,chunks)},function(){return worker()}));
           if(uploadController.signal.aborted)return null;
           if(failure){job.status='upload_failed';job.uploadError=failure.message;updateRecord(job);if(currentJobId===job.id&&!$('job-view').hidden)paintJob(job);throw failure}
           button.textContent='正在确认上传…';
