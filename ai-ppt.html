@@ -927,7 +927,7 @@
             try{await uploadOne(index)}catch(error){failure=error;return}
           }
         }
-        await Promise.all(Array.from({length:Math.min(3,chunks)},function(){return worker()}));
+        await Promise.all(Array.from({length:Math.min(5,chunks)},function(){return worker()}));
         if(failure)throw failure;
         button.textContent='正在确认上传…';
         var completed=await apiPpt('complete',{id:init.id,uploadId:init.uploadId,parts:parts});
