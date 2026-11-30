@@ -60,26 +60,28 @@ export default {
     const isMessageBoardDelete = url.pathname.endsWith("/api/admin/message-board-delete");
     const isPptHealth = url.pathname.endsWith("/api/admin/ppt-health");
     const isPptSubmit = url.pathname.endsWith("/api/admin/ppt-submit");
-    const pptAction = ["init", "text", "part", "complete", "status", "list", "cancel", "preview", "result", "result-link"].find(action => url.pathname.endsWith("/api/admin/ppt-" + action));
+    const pptAction = ["init", "text", "part", "complete", "status", "list", "preview", "result", "result-link"].find(action => url.pathname.endsWith("/api/admin/ppt-" + action));
     const isPptSource = url.pathname.endsWith("/api/admin/ppt-source");
     const isPptDownload = url.pathname.endsWith("/api/admin/ppt-download");
+    const isPptSlide = url.pathname.endsWith("/api/admin/ppt-slide");
     const isPptAgent = url.pathname.endsWith("/api/admin/ppt-agent");
     const isCommunityRoute = isCommunityList || isCommunitySave || isCommunityDelete || isCommunityDraft || isCommunityRedditReply || isCommunityNexusReply;
     const isMessageBoardRoute = isMessageBoardList || isMessageBoardDelete;
 
-    if (!((request.method === "POST" && (isAuthCheck || isGalleryUpload || isGalleryList || isGalleryDelete || isCommunityRoute || isMessageBoardRoute || isPptHealth || isPptSubmit || pptAction || isPptAgent)) || (request.method === "GET" && (isPptSource || isPptDownload)))) {
+    if (!((request.method === "POST" && (isAuthCheck || isGalleryUpload || isGalleryList || isGalleryDelete || isCommunityRoute || isMessageBoardRoute || isPptHealth || isPptSubmit || pptAction || isPptAgent)) || (request.method === "GET" && (isPptSource || isPptDownload || isPptSlide)))) {
       return jsonResponse({ success: false, error: "Not found" }, 404);
     }
 
     try {
       if (isPptSource) return await handlePptSource(request, env);
       if (isPptDownload) return await handlePptDownload(request, env);
+      if (isPptSlide) return await handlePptSlide(request, env);
       if (isPptAgent) return await handlePptAgent(request, env);
       assertEnv(env);
       authorize(request, env);
 
       if (isPptHealth) {
-        return jsonResponse({ success: true, configured: Boolean(env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN), r2Configured: Boolean(env.PPT_FILES), cancelSupported: Boolean(env.PPT_FILES) });
+        return jsonResponse({ success: true, configured: Boolean(env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN), r2Configured: Boolean(env.PPT_FILES), gallerySupported: Boolean(env.PPT_FILES && env.IMAGES) });
       }
       if (pptAction) return await handlePptStorage(request, env, pptAction);
       if (isPptSubmit) {
@@ -1427,6 +1429,7 @@ function pptSourceKey(id) { return "sources/" + id + ".pptx"; }
 function pptNewSourceKey(id) { return "sources/" + id + "/original"; }
 function pptResultKey(id) { return "results/" + id + ".pptx"; }
 function pptPreviewKey(id, page) { return "previews/" + id + "/" + page; }
+function pptDerivedSlideKey(id, page) { return "previews/derived/" + id + "/" + page + ".webp"; }
 function pptSafeId(id) { return /^PPT-\d{8}-[A-F0-9]{12}$/.test(id); }
 function pptError(message, status = 400) { return jsonResponse({ success: false, error: message }, status); }
 async function pptReadTask(bucket, id) {
@@ -1589,20 +1592,6 @@ async function handlePptStorage(request, env, action) {
   const body = await request.json();
   const task = await pptReadTask(bucket, String(body.id || ""));
   if (!task) return pptError("未找到任务", 404);
-  if (action === "cancel") {
-    if (task.status === "completed") return pptError("任务已完成，不能终止", 409);
-    if (task.status === "cancelled") return jsonResponse({ success: true, id: task.id, status: "cancelled", cancelledAt: task.cancelledAt });
-    if (task.status === "uploading" && task.uploadId) {
-      try { await bucket.resumeMultipartUpload(task.sourceKey || pptSourceKey(task.id), task.uploadId).abort(); }
-      catch (error) { console.error("PPT multipart cancel warning", String(error?.message || error)); }
-    }
-    task.status = "cancelled";
-    task.cancelledAt = new Date().toISOString();
-    task.updatedAt = task.cancelledAt;
-    delete task.uploadId;
-    await pptWriteTask(bucket, task);
-    return jsonResponse({ success: true, id: task.id, status: "cancelled", cancelledAt: task.cancelledAt });
-  }
   if (action === "status") {
     const result = await bucket.head(pptResultKey(task.id));
     return jsonResponse({ success: true, id: task.id, status: result ? "completed" : task.status, name: task.name, size: task.size, createdAt: task.createdAt, hasResult: Boolean(result), emailError: Boolean(task.emailError), cancelledAt: task.cancelledAt || null, completedPages: task.completedPages || 0, totalPages: task.totalPages || 0, previewPages: task.previewPages || [] });
@@ -1667,6 +1656,134 @@ async function handlePptDownload(request, env) {
   return new Response(result.body, {
     headers
   });
+}
+
+// The agent uploads only the PPTX. These low-resolution previews are derived by
+// the website on demand and cached in R2; no extra agent callback is required.
+function pptZipArchive(buffer) {
+  if (buffer.byteLength < 22 || buffer.byteLength > 80 * 1048576) throw Error("成品体积暂不支持在线预览");
+  const view = new DataView(buffer), bytes = new Uint8Array(buffer);
+  let end = -1;
+  for (let offset = buffer.byteLength - 22; offset >= Math.max(0, buffer.byteLength - 65557); offset--) {
+    if (view.getUint32(offset, true) === 0x06054b50) { end = offset; break; }
+  }
+  if (end === -1) throw Error("不是有效的 PPTX 文件");
+  const count = view.getUint16(end + 10, true);
+  let position = view.getUint32(end + 16, true);
+  if (count > 1500 || position >= buffer.byteLength) throw Error("PPTX 目录不受支持");
+  const entries = new Map(), decoder = new TextDecoder();
+  for (let n = 0; n < count; n++) {
+    if (position + 46 > buffer.byteLength || view.getUint32(position, true) !== 0x02014b50) throw Error("PPTX 目录不完整");
+    const method = view.getUint16(position + 10, true), packed = view.getUint32(position + 20, true);
+    const size = view.getUint32(position + 24, true), nameLength = view.getUint16(position + 28, true);
+    const extraLength = view.getUint16(position + 30, true), commentLength = view.getUint16(position + 32, true);
+    const local = view.getUint32(position + 42, true);
+    const next = position + 46 + nameLength + extraLength + commentLength;
+    if (next > buffer.byteLength || local + 30 > buffer.byteLength || view.getUint32(local, true) !== 0x04034b50 || size > 40 * 1048576) throw Error("PPTX 文件条目异常");
+    const name = decoder.decode(bytes.subarray(position + 46, position + 46 + nameLength));
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    if (start + packed > buffer.byteLength || entries.has(name)) throw Error("PPTX 文件内容不完整");
+    entries.set(name, { method, packed, size, start });
+    position = next;
+  }
+  return { buffer, entries };
+}
+
+async function pptZipBytes(zip, name) {
+  const entry = zip.entries.get(name);
+  if (!entry) throw Error("PPTX 缺少页面图片");
+  const packed = zip.buffer.slice(entry.start, entry.start + entry.packed);
+  let raw;
+  if (entry.method === 0) raw = packed;
+  else if (entry.method === 8) raw = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
+  else throw Error("PPTX 压缩方式不受支持");
+  if (raw.byteLength !== entry.size) throw Error("PPTX 图片数据不完整");
+  return new Uint8Array(raw);
+}
+
+function pptZipPath(source, target) {
+  if (!target || /^(?:[a-z]+:|\/\/)/i.test(target)) throw Error("PPTX 包含不支持的外部资源");
+  if (target.startsWith("/")) return target.slice(1);
+  const parts = source.split("/"); parts.pop();
+  for (const piece of target.split("/")) {
+    if (piece === "..") parts.pop();
+    else if (piece && piece !== ".") parts.push(piece);
+  }
+  return parts.join("/");
+}
+
+function pptXmlAttributes(xml) {
+  const result = {};
+  for (const match of xml.matchAll(/([\w:.-]+)\s*=\s*["']([^"']*)["']/g)) result[match[1]] = match[2].replace(/&amp;/g, "&");
+  return result;
+}
+
+function pptXmlRelationships(xml) {
+  const result = new Map();
+  for (const match of xml.matchAll(/<(?:[\w.-]+:)?Relationship\s+([^>]+)>/g)) {
+    const attr = pptXmlAttributes(match[1]);
+    if (attr.Id && attr.Target && attr.TargetMode !== "External") result.set(attr.Id, attr.Target);
+  }
+  return result;
+}
+
+async function pptSlideImage(zip, page) {
+  const decoder = new TextDecoder();
+  let slides = [...zip.entries.keys()].filter(name => /^ppt\/slides\/slide\d+\.xml$/.test(name))
+    .sort((a, b) => Number(a.match(/slide(\d+)\.xml$/)[1]) - Number(b.match(/slide(\d+)\.xml$/)[1]));
+  if (zip.entries.has("ppt/presentation.xml") && zip.entries.has("ppt/_rels/presentation.xml.rels")) {
+    const presentation = decoder.decode(await pptZipBytes(zip, "ppt/presentation.xml"));
+    const rels = pptXmlRelationships(decoder.decode(await pptZipBytes(zip, "ppt/_rels/presentation.xml.rels")));
+    const ordered = [];
+    for (const match of presentation.matchAll(/<(?:[\w.-]+:)?sldId\s+([^>]+)>/g)) {
+      const id = pptXmlAttributes(match[1])["r:id"];
+      if (id && rels.has(id)) ordered.push(pptZipPath("ppt/presentation.xml", rels.get(id)));
+    }
+    if (ordered.length) slides = ordered;
+  }
+  if (page < 1 || page > slides.length || slides.length > 100) throw Error("预览页码无效");
+  const slide = slides[page - 1], xml = decoder.decode(await pptZipBytes(zip, slide));
+  const blip = xml.match(/<(?:[\w.-]+:)?blip\s+([^>]+)>/);
+  const embed = blip && pptXmlAttributes(blip[1])["r:embed"];
+  if (!embed) throw Error("该页不是整页图片格式");
+  const relPath = "ppt/slides/_rels/" + slide.split("/").pop() + ".rels";
+  const rels = pptXmlRelationships(decoder.decode(await pptZipBytes(zip, relPath)));
+  if (!rels.has(embed)) throw Error("PPTX 图片关联信息不完整");
+  const imagePath = pptZipPath(slide, rels.get(embed));
+  const ext = imagePath.split(".").pop().toLowerCase();
+  const mime = ext === "png" ? "image/png" : /^(jpg|jpeg)$/.test(ext) ? "image/jpeg" : ext === "webp" ? "image/webp" : null;
+  if (!mime) throw Error("页面图片格式暂不支持在线预览");
+  return { bytes: await pptZipBytes(zip, imagePath), mime };
+}
+
+async function handlePptSlide(request, env) {
+  if (!env.PPT_FILES) return pptError("文件存储尚未启用", 503);
+  const url = new URL(request.url), id = url.searchParams.get("id") || "";
+  const token = url.searchParams.get("token") || "", page = Number(url.searchParams.get("page"));
+  const full = url.searchParams.get("full") === "1";
+  const task = await pptReadTask(env.PPT_FILES, id);
+  if (!task || !token || token !== task.downloadToken || Date.now() > task.downloadExpiresAt) return pptError("预览链接已过期，请重新打开任务详情", 403);
+  if (!Number.isInteger(page) || page < 1 || page > 100 || (task.totalPages && page > task.totalPages)) return pptError("预览页码无效", 400);
+  if (!full) {
+    const cached = await env.PPT_FILES.get(pptDerivedSlideKey(id, page));
+    if (cached) return new Response(cached.body, { headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=600", "X-Content-Type-Options": "nosniff" } });
+    if (!env.IMAGES) return pptError("轻量预览尚未启用", 503);
+  }
+  const result = await env.PPT_FILES.get(pptResultKey(id));
+  if (!result) return pptError("设计成品暂不可用", 404);
+  if (result.size > 80 * 1048576) return pptError("成品较大，请下载 PPT 查看", 413);
+  try {
+    const image = await pptSlideImage(pptZipArchive(await result.arrayBuffer()), page);
+    if (full) return new Response(image.bytes, { headers: { "Content-Type": image.mime, "Cache-Control": "private, max-age=600", "X-Content-Type-Options": "nosniff" } });
+    if (image.bytes.byteLength > 20 * 1048576) throw Error("页面原图较大，无法生成轻量预览");
+    const transformed = await env.IMAGES.input(new Blob([image.bytes], { type: image.mime }).stream())
+      .transform({ width: 480 }).output({ format: "image/webp", quality: 75 });
+    const response = await transformed.response();
+    if (!response.ok) throw Error("页面图片压缩失败");
+    const preview = await response.arrayBuffer();
+    await env.PPT_FILES.put(pptDerivedSlideKey(id, page), preview, { httpMetadata: { contentType: "image/webp" } });
+    return new Response(preview, { headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=600", "X-Content-Type-Options": "nosniff" } });
+  } catch (error) { return pptError("预览生成失败：" + String(error?.message || error), 422); }
 }
 
 // A task-scoped callback for an external design agent. This token is unrelated

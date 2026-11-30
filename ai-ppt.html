@@ -328,9 +328,8 @@
     #tasks-view .section-head h2{font-size:18px;margin:0}
     #tasks-view .section-head p{display:none}
     #tasks-view #clear-records{font-size:12px;padding:8px 12px;white-space:nowrap;background:#ffffffb8;color:#65779b;border:1px solid #d9e2f4;border-radius:12px}
-    .task-right .task-remove,.task-right .task-cancel{font-size:12px;color:#8a7189;background:#fff9;border:1px solid #e6dce8;box-shadow:none}
-    .task-right .task-remove:hover,.task-right .task-cancel:hover{color:#ba445d;border-color:#efb7c6;background:#fff4f7}
-    #job-cancel{color:#a04d6d;border-color:#e7c3d5;background:#fff7fc}
+    .task-right .task-remove{font-size:12px;color:#8a7189;background:#fff9;border:1px solid #e6dce8;box-shadow:none}
+    .task-right .task-remove:hover{color:#ba445d;border-color:#efb7c6;background:#fff4f7}
     .job-detail.is-complete .job-flow,.job-detail.is-complete .job-progress-label,.job-detail.is-complete .job-meter{display:none}
     .job-detail.is-complete{gap:20px}
     @media(max-width:780px){
@@ -399,14 +398,26 @@
       .job-focus-current{font-size:58px}
       .job-complete{padding:16px;border-radius:18px}
       .job-detail.is-complete .job-actions{grid-template-columns:1fr 1fr}
-      .job-detail.is-complete .job-actions #job-preview{grid-column:1}
       .job-detail.is-complete .job-actions #job-download{grid-column:1/-1;width:100%;min-width:0}
       .job-detail.is-complete .job-actions #job-back{grid-column:1/-1}
       .job-detail.is-complete .job-live{display:none}
     }
   </style>
   <style>
-    /* Finished PPTX preview: full slide images are read locally from the downloaded file. */
+    /* Finished PPTX preview: read original full-slide images in-browser, never upload thumbnails. */
+    .job-gallery[hidden],.job-gallery-status[hidden]{display:none!important}
+    .job-gallery{padding:20px;border:1px solid #dce5fc;border-radius:21px;background:#ffffffb0;box-shadow:inset 0 1px #fff}
+    .job-gallery-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+    .job-gallery-head h3{margin:0;color:#253a78;font-size:17px;font-weight:800}
+    .job-gallery-head span{font-size:12px;color:#8292b1}
+    .job-gallery-status{padding:30px 12px;text-align:center;color:#7081aa;font-size:13px;line-height:1.7;border-radius:13px;background:#f3f6ff}
+    .job-gallery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+    .job-gallery-tile{display:block;min-width:0;padding:0;overflow:hidden;border:1px solid #d1dff5;border-radius:12px;background:#f5f8ff;text-align:left;cursor:zoom-in;box-shadow:0 6px 19px #7a8bc01c;transition:transform .2s,box-shadow .2s,border-color .2s}
+    .job-gallery-tile:hover{transform:translateY(-3px);border-color:#857bf4;box-shadow:0 12px 23px #7780c035}
+    .job-gallery-tile:focus-visible{outline:3px solid #8b7ef8;outline-offset:3px}
+    .job-gallery-tile img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#e8edfa}
+    .job-gallery-tile span{display:block;padding:8px 10px;color:#687da4;font-weight:700;font-size:12px}
+    .job-gallery-tip{margin:12px 0 0;color:#8290ad;font-size:12px;line-height:1.5}
     .job-working[hidden]{display:none!important}
     .job-working{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:15px;padding:18px 19px 22px;border:1px solid #bbc7ff;border-radius:21px;background:linear-gradient(115deg,#ebf7ffed,#eeeaffed 53%,#f9edffed);box-shadow:0 13px 33px #7a8be439,inset 0 1px #fff}
     .job-working:before{content:"";position:absolute;z-index:-1;inset:-90% -30%;background:radial-gradient(ellipse at 30% 50%,#79d8ff6b,transparent 38%),radial-gradient(ellipse at 77% 40%,#bc90ff61,transparent 45%);animation:tgg-working-aurora 5s ease-in-out infinite alternate}
@@ -431,7 +442,7 @@
       #studio-view .description-column .form-text{flex:1 1 auto;height:auto;min-height:195px}
       #studio-view .process-rail{display:none}
     }
-    @media(max-width:780px){.ppt-image-note{text-align:center;margin:10px 0 0;color:#7c8aa6}}
+    @media(max-width:780px){.ppt-image-note{text-align:center;margin:10px 0 0;color:#7c8aa6}.job-gallery{padding:14px;border-radius:18px}.job-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.job-gallery-head h3{font-size:15px}.job-gallery-tile span{font-size:11px}}
     .job-detail.has-working .job-live{display:none}
     @keyframes tgg-working-spin{to{transform:rotate(360deg)}}
     @keyframes tgg-working-star{to{transform:scale(1.18);opacity:.78}}
@@ -521,7 +532,8 @@
          <div class="job-live"><span class="job-live-orb" aria-hidden="true"></span><strong id="job-live-label">正在准备任务</strong><span id="job-live-detail">任务状态会在这里更新</span><span id="job-check" class="job-check">等待首次检查</span></div>
          <div id="job-status" class="job-hint" aria-live="polite">正在准备提交…</div>
         <div id="job-complete" class="job-complete" hidden><span class="job-complete-mark" aria-hidden="true">✓</span><div><strong>你的 PPT 已设计完成</strong><p id="job-complete-meta">高品质 PPTX 已准备好下载。</p><span id="job-complete-duration" class="job-complete-duration">总耗时同步中</span></div></div>
-        <div class="job-actions"><button class="button" id="job-back" type="button">返回我的任务</button><button class="button" id="job-refresh" type="button">刷新进度</button><button class="button" id="job-cancel" type="button" hidden>终止任务</button><button class="button" id="job-preview" type="button" hidden>预览 PPT</button><button class="button primary" id="job-download" type="button" hidden>下载 PPT</button></div><div class="job-hint" id="job-download-message" role="status" aria-live="polite" hidden></div></div></section>
+        <section id="job-gallery" class="job-gallery" aria-labelledby="job-gallery-title" hidden><div class="job-gallery-head"><h3 id="job-gallery-title">页面预览</h3><span id="job-gallery-count">正在准备</span></div><div id="job-gallery-status" class="job-gallery-status" role="status" aria-live="polite">正在读取页面…</div><div id="job-gallery-grid" class="job-gallery-grid"></div><p class="job-gallery-tip">点击某一页即可放大查看</p></section>
+        <div class="job-actions"><button class="button" id="job-back" type="button">返回我的任务</button><button class="button" id="job-refresh" type="button">刷新进度</button><button class="button primary" id="job-download" type="button" hidden>下载 PPT</button></div><div class="job-hint" id="job-download-message" role="status" aria-live="polite" hidden></div></div></section>
       <footer class="standalone-footer">TGG AI · 让每一页，都惊艳呈现</footer>
     </main>
   </div>
@@ -551,12 +563,12 @@
   <script>
     (function(){
       'use strict';
-      var KEY='towngg_admin_upload_key', RECORDS='tgg_ai_slides_frontend_tasks_v1', PPT_CANCEL_ENABLED=false;
-      var $=function(id){return document.getElementById(id)}, sessionKey='', activeFile=null, currentJobId='';
+      var KEY='towngg_admin_upload_key', RECORDS='tgg_ai_slides_frontend_tasks_v1', PPT_GALLERY_FAST=false;
+      var $=function(id){return document.getElementById(id)}, sessionKey='', activeFile=null, activeUpload=null, currentJobId='';
       var lock=$('lock'), app=$('app'), password=$('password'), msg=$('gate-error'), toastTimer;
       function toast(text){var el=$('toast');el.textContent=text;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.hidden=true},4500)}
       function localKey(){try{return localStorage.getItem(KEY)||''}catch(e){return ''}}
-      function showApp(){lock.hidden=true;app.hidden=false;showTab('studio');renderTasks();fetch('/api/admin/ppt-health',{method:'POST',headers:{'X-Admin-Key':sessionKey},cache:'no-store'}).then(function(response){if(!response.ok)throw Error('服务暂不可用');return response.json()}).then(function(data){PPT_CANCEL_ENABLED=Boolean(data&&data.cancelSupported);$('upload-limit').textContent='支持 PPT、Word、截图、PNG 等多种格式 · 单文件最大 '+(data&&data.r2Configured?'200 MB':'8 MB');document.querySelector('.engine-state').textContent=data&&(data.r2Configured||data.configured)?'可用':'维护中';renderTasks()}).catch(function(){PPT_CANCEL_ENABLED=false;$('upload-limit').textContent='支持 PPT、Word、截图、PNG 等多种格式';document.querySelector('.engine-state').textContent='连接异常'})}
+      function showApp(){lock.hidden=true;app.hidden=false;showTab('studio');renderTasks();fetch('/api/admin/ppt-health',{method:'POST',headers:{'X-Admin-Key':sessionKey},cache:'no-store'}).then(function(response){if(!response.ok)throw Error('服务暂不可用');return response.json()}).then(function(data){PPT_GALLERY_FAST=Boolean(data&&data.gallerySupported);$('upload-limit').textContent='支持 PPT、Word、截图、PNG 等多种格式 · 单文件最大 '+(data&&data.r2Configured?'200 MB':'8 MB');document.querySelector('.engine-state').textContent=data&&(data.r2Configured||data.configured)?'可用':'维护中';renderTasks()}).catch(function(){PPT_GALLERY_FAST=false;$('upload-limit').textContent='支持 PPT、Word、截图、PNG 等多种格式';document.querySelector('.engine-state').textContent='连接异常'})}
       function showLock(){sessionKey='';lock.hidden=false;app.hidden=true;password.value='';msg.textContent=''}
       async function verify(key){var res=await fetch('/api/admin/gallery-list',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':key},body:'{}',cache:'no-store'});var data=await res.json().catch(function(){return null});if(!res.ok||!data||data.success!==true)throw new Error('访问密码错误或验证服务暂不可用');return true}
       async function login(key,remember){var btn=$('unlock');btn.disabled=true;btn.textContent='正在验证…';msg.textContent='';try{await verify(key);sessionKey=key;if(remember){try{localStorage.setItem(KEY,key)}catch(e){}}else{try{localStorage.removeItem(KEY)}catch(e){}}showApp()}catch(e){msg.textContent=e.message||'验证失败'}finally{btn.disabled=false;btn.textContent='解锁工作台'}}
@@ -608,7 +620,6 @@
          $('job-page-total').textContent=String(total).padStart(2,'0');
          $('job-page-note').textContent=exporting?'正在生成最终 PPTX，请稍候':'已完成 '+done+' 页，正在设计第 '+page+' 页';
       }
-      var PPT_PREVIEW_ENABLED=false;
       function paintJob(job){
         if(!job)return;
         currentJobId=job.id;showTab('job');
@@ -640,14 +651,13 @@
         $('job-check').hidden=completed;
         if(completed)$('job-check').textContent='已完成';else if(lastJobCheck&&lastJobCheck.id===job.id)$('job-check').textContent='上次检查 '+lastJobCheck.time;
         $('job-download').hidden=!completed;
-        $('job-cancel').hidden=!PPT_CANCEL_ENABLED||!job.r2||completed||job.status==='cancelled';
-        $('job-preview').hidden=!PPT_PREVIEW_ENABLED||!completed||!job.r2;
         $('job-complete').hidden=!completed;
         if(completed){
           $('job-complete-meta').textContent=(total?'共 '+total+' 页 · ':'')+'PPTX 已可下载。每页为一张完整图片，文字与图形不可单独编辑。';
           $('job-complete-duration').textContent=completedDurationLabel(job);
         }
         renderJobPages(job);
+        showInlineGallery(job);
       }
       function formatElapsed(createdAt,finishedAt){
         var start=Date.parse(createdAt),end=finishedAt?Date.parse(finishedAt):Date.now();
@@ -709,19 +719,6 @@
       document.addEventListener('visibilitychange',function(){if(!document.hidden)pollVisible()});
       window.addEventListener('focus',pollVisible);
       $('job-back').addEventListener('click',function(){showTab('tasks')});$('job-refresh').addEventListener('click',function(){refreshJob(false)});
-      async function cancelTask(job){
-        if(!PPT_CANCEL_ENABLED||!job||!job.r2||['completed','cancelled'].includes(job.status))return;
-        if(!confirm('确定终止这笔任务吗？官网将拒绝后续进度和成品回传，但已经在 ChatGPT 中运行的设计无法由网页直接强制中断。'))return;
-        try{
-          var response=await apiPpt('cancel',{id:job.id});
-          var record=loadRecords().find(function(row){return row.id===job.id})||job;
-          record.status='cancelled';record.cancelledAt=response.cancelledAt;
-          updateRecord(record);
-          if(currentJobId===job.id&&!$('job-view').hidden)paintJob(record);
-          toast('官网已终止该任务，后续成品将不再接收');
-        }catch(error){toast('终止失败：'+error.message)}
-      }
-      $('job-cancel').addEventListener('click',function(){cancelTask(loadRecords().find(function(job){return job.id===currentJobId}))});
       var downloadBusy=false,lastDownload=null;
       function downloadModalState(kind,title,description,bytes,phase,note,loaded,total){
         var overlay=$('ppt-download-overlay'),track=$('ppt-download-track');
@@ -833,68 +830,146 @@
         var job=loadRecords().find(function(row){return row.id===currentJobId});
         downloadPpt(job,this,$('job-download-message'));
       });
-      var pptPreview={job:null,urls:[],index:0,request:0,controller:null,previousOverflow:''};
+      var inlineGallery={id:'',urls:[],fullUrls:[],request:0,controller:null,state:'idle'};
+      var pptPreview={job:null,index:0,previousOverflow:''};
+      function releaseInlineGallery(){
+        inlineGallery.request++;
+        if(inlineGallery.controller){inlineGallery.controller.abort();inlineGallery.controller=null}
+        inlineGallery.urls.forEach(function(url){if(url.startsWith('blob:'))URL.revokeObjectURL(url)});
+        inlineGallery.urls=[];inlineGallery.fullUrls=[];inlineGallery.id='';inlineGallery.state='idle';
+        $('job-gallery-grid').replaceChildren();
+        closePptPreview();
+      }
+      function galleryStatus(message){$('job-gallery-status').textContent=message;$('job-gallery-status').hidden=false}
+      function showInlineGallery(job){
+        var completed=job&&job.status==='completed';
+        $('job-gallery').hidden=!completed;
+        if(!completed){if(inlineGallery.id&&inlineGallery.id!==job.id)releaseInlineGallery();return}
+        if(inlineGallery.id!==job.id){
+          releaseInlineGallery();inlineGallery.id=job.id;
+          $('job-gallery-count').textContent='页面预览';
+          if(!job.r2){inlineGallery.state='unavailable';galleryStatus('此历史任务暂不支持在线预览，请下载 PPT 查看。');return}
+        }
+        if(inlineGallery.state!=='idle')return;
+        inlineGallery.state='loading';galleryStatus('正在准备页面预览…');
+        if(PPT_GALLERY_FAST&&job.totalPages)loadFastGallery(job);else loadInlineGallery(job);
+      }
+      async function loadFastGallery(job){
+        var current=++inlineGallery.request;
+        try{
+          var data=await apiPpt('result-link',{id:job.id});
+          if(current!==inlineGallery.request)return;
+          var resultUrl=new URL(data.url,window.location.origin);
+          if(resultUrl.origin!==window.location.origin||resultUrl.pathname!=='/api/admin/ppt-download')throw Error('预览地址验证失败');
+          var id=resultUrl.searchParams.get('id'),token=resultUrl.searchParams.get('token');
+          if(id!==job.id||!token)throw Error('预览凭证不完整');
+          var grid=$('job-gallery-grid');grid.replaceChildren();
+          var firstLoaded=false;
+          for(var index=0;index<job.totalPages;index++){
+            var query=new URLSearchParams({id:job.id,token:token,page:String(index+1)});
+            var small='/api/admin/ppt-slide?'+query,large=small+'&full=1';
+            inlineGallery.urls.push(small);inlineGallery.fullUrls.push(large);
+            var tile=document.createElement('button'),image=document.createElement('img'),label=document.createElement('span');
+            tile.type='button';tile.className='job-gallery-tile';tile.setAttribute('aria-label','放大查看第 '+(index+1)+' 页');
+            image.src=small;image.alt='第 '+(index+1)+' 页的 PPT 画面';image.loading=index<2?'eager':'lazy';image.decoding='async';
+            label.textContent='第 '+(index+1)+' 页';tile.append(image,label);
+            image.addEventListener('load',function(){if(current===inlineGallery.request&&!firstLoaded){firstLoaded=true;inlineGallery.state='ready';$('job-gallery-status').hidden=true}});
+            image.addEventListener('error',function(){this.alt='该页暂时无法加载';this.style.minHeight='90px'});
+            (function(page){tile.addEventListener('click',function(){openPptPreview(job,page)})})(index);
+            grid.append(tile);
+          }
+          $('job-gallery-count').textContent=job.totalPages+' 页 · 点击放大';
+          galleryStatus('正在读取轻量页面图片…');
+          // Do not keep large PPTX or slide buffers in the browser for this path.
+        }catch(error){
+          if(current!==inlineGallery.request)return;
+          inlineGallery.state='error';galleryStatus('页面预览暂不可用：'+(error.message||'请下载 PPT 查看'));
+        }
+      }
+      async function loadInlineGallery(job){
+        var current=++inlineGallery.request,urls=[];
+        try{
+          if(!window.TggPptxPreview)throw Error('预览组件未加载，请刷新页面重试');
+          var data=await apiPpt('result-link',{id:job.id});
+          if(current!==inlineGallery.request)return;
+          var url=new URL(data.url,window.location.origin);
+          if(url.origin!==window.location.origin||url.pathname!=='/api/admin/ppt-download')throw Error('成品地址验证失败');
+          inlineGallery.controller=new AbortController();
+          var response=await fetch(url.href,{method:'GET',cache:'no-store',credentials:'same-origin',signal:inlineGallery.controller.signal});
+          if(!response.ok)throw Error('读取成品失败（'+response.status+'）');
+          var maxBytes=window.TggPptxPreview.maxBytes,total=Number(response.headers.get('Content-Length'))||0;
+          if(total>maxBytes)throw Error('成品较大，建议直接下载 PPT 查看');
+          var buffer;
+          if(response.body&&response.body.getReader){
+            var reader=response.body.getReader(),parts=[],loaded=0;
+            while(true){
+              var result=await reader.read();if(result.done)break;
+              loaded+=result.value.byteLength;
+              if(loaded>maxBytes){await reader.cancel();throw Error('成品较大，建议直接下载 PPT 查看')}
+              parts.push(result.value);
+              if(current!==inlineGallery.request){await reader.cancel();return}
+              galleryStatus(total?'正在读取页面图片 · '+Math.min(99,Math.floor(loaded/total*100))+'%':'正在读取页面图片 · '+prettySize(loaded));
+            }
+            buffer=await new Blob(parts).arrayBuffer();
+          }else buffer=await response.arrayBuffer();
+          if(current!==inlineGallery.request)return;
+          galleryStatus('正在整理页面图片…');
+          urls=await window.TggPptxPreview.extractPages(buffer);
+          if(current!==inlineGallery.request)return;
+          inlineGallery.urls=urls;inlineGallery.fullUrls=urls.slice();urls=[];inlineGallery.state='ready';
+          $('job-gallery-status').hidden=true;
+          $('job-gallery-count').textContent=inlineGallery.urls.length+' 页 · 点击放大';
+          var grid=$('job-gallery-grid');grid.replaceChildren();
+          inlineGallery.urls.forEach(function(imageUrl,index){
+            var tile=document.createElement('button'),image=document.createElement('img'),label=document.createElement('span');
+            tile.type='button';tile.className='job-gallery-tile';tile.setAttribute('aria-label','放大查看第 '+(index+1)+' 页');
+            image.src=imageUrl;image.alt='第 '+(index+1)+' 页的 PPT 画面';image.loading='lazy';image.decoding='async';
+            label.textContent='第 '+(index+1)+' 页';tile.append(image,label);
+            tile.addEventListener('click',function(){openPptPreview(job,index)});grid.append(tile);
+          });
+        }catch(error){
+          if(current!==inlineGallery.request)return;
+          inlineGallery.state='error';galleryStatus('页面暂时无法展示：'+(error.message||'请下载 PPT 查看'));
+          $('job-gallery-count').textContent='可直接下载';
+        }finally{
+          urls.forEach(function(url){URL.revokeObjectURL(url)});
+          if(current===inlineGallery.request)inlineGallery.controller=null;
+        }
+      }
       function closePptPreview(){
         if($('ppt-preview-overlay').hidden)return;
-        pptPreview.request++;
-        if(pptPreview.controller){pptPreview.controller.abort();pptPreview.controller=null}
-        pptPreview.urls.forEach(function(url){URL.revokeObjectURL(url)});
-        pptPreview.urls=[];pptPreview.job=null;pptPreview.index=0;
+        pptPreview.job=null;pptPreview.index=0;
         $('ppt-preview-image').hidden=true;$('ppt-preview-image').removeAttribute('src');
         $('ppt-preview-overlay').hidden=true;
         document.body.style.overflow=pptPreview.previousOverflow;
       }
       function showPptPreviewPage(index){
-        if(!pptPreview.urls.length)return;
-        pptPreview.index=Math.max(0,Math.min(index,pptPreview.urls.length-1));
-        $('ppt-preview-image').src=pptPreview.urls[pptPreview.index];
+        if(!inlineGallery.urls.length)return;
+        pptPreview.index=Math.max(0,Math.min(index,inlineGallery.urls.length-1));
+        $('ppt-preview-image').hidden=true;
+        $('ppt-preview-message').textContent='正在加载第 '+(pptPreview.index+1)+' 页高清图片…';
+        $('ppt-preview-message').hidden=false;
+        $('ppt-preview-image').src=inlineGallery.fullUrls[pptPreview.index]||inlineGallery.urls[pptPreview.index];
         $('ppt-preview-image').alt='PPT 第 '+(pptPreview.index+1)+' 页';
-        $('ppt-preview-image').hidden=false;
-        $('ppt-preview-message').hidden=true;
-        $('ppt-preview-count').textContent=(pptPreview.index+1)+' / '+pptPreview.urls.length+' 页';
+        $('ppt-preview-count').textContent=(pptPreview.index+1)+' / '+inlineGallery.urls.length+' 页';
         $('ppt-preview-prev').hidden=false;$('ppt-preview-next').hidden=false;
         $('ppt-preview-prev').disabled=pptPreview.index===0;
-        $('ppt-preview-next').disabled=pptPreview.index===pptPreview.urls.length-1;
+        $('ppt-preview-next').disabled=pptPreview.index===inlineGallery.urls.length-1;
       }
-      async function openPptPreview(job){
-        if(!job||job.status!=='completed'||!job.r2)return;
+      $('ppt-preview-image').addEventListener('load',function(){if($('ppt-preview-overlay').hidden)return;this.hidden=false;$('ppt-preview-message').hidden=true});
+      $('ppt-preview-image').addEventListener('error',function(){if($('ppt-preview-overlay').hidden)return;this.hidden=true;$('ppt-preview-message').textContent='高清页面暂时无法加载，请返回任务详情或直接下载 PPT';$('ppt-preview-message').hidden=false});
+      function openPptPreview(job,index){
+        if(!job||job.status!=='completed'||!inlineGallery.urls.length||inlineGallery.id!==job.id)return;
         if(!$('ppt-preview-overlay').hidden)closePptPreview();
-        var current=++pptPreview.request;
-        pptPreview.job=job;pptPreview.urls=[];pptPreview.index=0;
+        pptPreview.job=job;pptPreview.index=index||0;
         $('ppt-preview-title').textContent='PPT 预览';
         $('ppt-preview-name').textContent=job.brief&&job.brief.trim()?job.brief.trim():job.name;
-        $('ppt-preview-message').textContent='正在读取 PPT 页面…';
-        $('ppt-preview-message').hidden=false;$('ppt-preview-image').hidden=true;
-        $('ppt-preview-prev').hidden=true;$('ppt-preview-next').hidden=true;
-        $('ppt-preview-count').textContent='准备中';
         pptPreview.previousOverflow=document.body.style.overflow;
         document.body.style.overflow='hidden';
         $('ppt-preview-overlay').hidden=false;
         $('ppt-preview-dialog').focus({preventScroll:true});
-        try{
-          if(!window.TggPptxPreview)throw Error('预览组件未加载，请刷新页面重试');
-          var data=await apiPpt('result-link',{id:job.id});
-          if(current!==pptPreview.request)return;
-          var url=new URL(data.url,window.location.origin);
-          if(url.origin!==window.location.origin||url.pathname!=='/api/admin/ppt-download')throw Error('成品地址验证失败');
-          pptPreview.controller=new AbortController();
-          var response=await fetch(url.href,{method:'GET',cache:'no-store',credentials:'same-origin',signal:pptPreview.controller.signal});
-          if(!response.ok)throw Error('读取成品失败（'+response.status+'）');
-          var length=Number(response.headers.get('Content-Length'));
-          if(length>window.TggPptxPreview.maxBytes)throw Error('文件较大，建议直接下载 PPT 查看');
-          var buffer=await response.arrayBuffer();
-          if(buffer.byteLength>window.TggPptxPreview.maxBytes)throw Error('文件较大，建议直接下载 PPT 查看');
-          var urls=await window.TggPptxPreview.extractPages(buffer);
-          if(current!==pptPreview.request||$('ppt-preview-overlay').hidden){urls.forEach(function(item){URL.revokeObjectURL(item)});return}
-          pptPreview.urls=urls;showPptPreviewPage(0);
-        }catch(error){
-          if(current!==pptPreview.request)return;
-          $('ppt-preview-message').textContent='暂时无法预览：'+(error.message||'请下载 PPT 查看');
-          $('ppt-preview-message').hidden=false;
-          $('ppt-preview-count').textContent='可直接下载';
-        }finally{if(current===pptPreview.request)pptPreview.controller=null}
+        showPptPreviewPage(pptPreview.index);
       }
-      $('job-preview').addEventListener('click',function(){openPptPreview(loadRecords().find(function(row){return row.id===currentJobId}))});
       $('ppt-preview-close').addEventListener('click',closePptPreview);
       $('ppt-preview-overlay').addEventListener('click',function(event){if(event.target===this)closePptPreview()});
       $('ppt-preview-prev').addEventListener('click',function(){showPptPreviewPage(pptPreview.index-1)});
@@ -909,35 +984,56 @@
       var previewTouch=null;
       $('ppt-preview-stage').addEventListener('touchstart',function(event){if(event.touches.length===1)previewTouch={x:event.touches[0].clientX,y:event.touches[0].clientY}},{passive:true});
       $('ppt-preview-stage').addEventListener('touchend',function(event){
-        if(!previewTouch||!pptPreview.urls.length||!event.changedTouches.length)return;
+        if(!previewTouch||!inlineGallery.urls.length||!event.changedTouches.length)return;
         var dx=event.changedTouches[0].clientX-previewTouch.x,dy=event.changedTouches[0].clientY-previewTouch.y;
         if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.25)showPptPreviewPage(pptPreview.index+(dx<0?1:-1));
         previewTouch=null;
       },{passive:true});
-      function postWithUploadProgress(path,body,headers,onProgress){return new Promise(function(resolve,reject){var xhr=new XMLHttpRequest();xhr.open('POST',path,true);xhr.timeout=90000;Object.keys(headers||{}).forEach(function(key){xhr.setRequestHeader(key,headers[key])});xhr.upload.onprogress=function(event){if(event.lengthComputable&&event.total>0)onProgress(event.loaded,event.total)};xhr.onerror=function(){reject(Error('上传网络连接中断，请重试'))};xhr.ontimeout=function(){reject(Error('上传请求 90 秒无响应，准备重试'))};xhr.onabort=function(){reject(Error('上传已中断'))};xhr.onload=function(){var data;try{data=JSON.parse(xhr.responseText)}catch(e){data=null}if(xhr.status<200||xhr.status>=300||!data||!data.success){reject(Error(data&&data.error||'服务器请求失败（'+xhr.status+'）'));return}resolve(data)};xhr.send(body)})}
+      function postWithUploadProgress(path,body,headers,onProgress,signal){return new Promise(function(resolve,reject){
+        if(signal&&signal.aborted){reject(Error('上传已取消'));return}
+        var xhr=new XMLHttpRequest(),onAbort=function(){xhr.abort()};
+        function cleanup(){if(signal)signal.removeEventListener('abort',onAbort)}
+        xhr.open('POST',path,true);xhr.timeout=90000;
+        Object.keys(headers||{}).forEach(function(key){xhr.setRequestHeader(key,headers[key])});
+        if(signal)signal.addEventListener('abort',onAbort,{once:true});
+        xhr.upload.onprogress=function(event){if((!signal||!signal.aborted)&&event.lengthComputable&&event.total>0)onProgress(event.loaded,event.total)};
+        xhr.onerror=function(){cleanup();reject(Error('上传网络连接中断，请重试'))};
+        xhr.ontimeout=function(){cleanup();reject(Error('上传请求 90 秒无响应，准备重试'))};
+        xhr.onabort=function(){cleanup();reject(Error('上传已取消'))};
+        xhr.onload=function(){cleanup();var data;try{data=JSON.parse(xhr.responseText)}catch(e){data=null}if(xhr.status<200||xhr.status>=300||!data||!data.success){reject(Error(data&&data.error||'服务器请求失败（'+xhr.status+'）'));return}resolve(data)};
+        xhr.send(body);
+      })}
       async function uploadMaterial(file,brief,button){
         var init=await apiPpt('init',{name:file.name,size:file.size,prompt:brief});
         var job={id:init.id,name:file.name,size:file.size,brief:brief,createdAt:init.createdAt,status:'uploading',progress:0,confirmedParts:0,totalParts:Math.ceil(file.size/init.chunkSize),automated:true,r2:true};
+        var uploadController=new AbortController();activeUpload={id:job.id,controller:uploadController};
         updateRecord(job);paintJob(job);
         var chunks=Math.ceil(file.size/init.chunkSize),parts=new Array(chunks),partLoaded=new Array(chunks).fill(0),nextPart=0,failure=null,lastProgress=-1;
         function showUploadProgress(){
+          if(uploadController.signal.aborted)return;
           var transferred=partLoaded.reduce(function(sum,bytes){return sum+bytes},0);
           var percent=Math.min(99,Math.floor(transferred/file.size*100));
           if(percent===lastProgress)return;
-          lastProgress=percent;job.progress=percent;paintJob(job);button.textContent='上传中 '+percent+'%';
+          lastProgress=percent;job.progress=percent;
+          if(currentJobId===job.id&&!$('job-view').hidden)paintJob(job);
+          button.textContent='上传中 '+percent+'%';
         }
         async function uploadOne(index){
           var start=index*init.chunkSize,slice=file.slice(start,Math.min(file.size,start+init.chunkSize));
           for(var attempt=1;attempt<=3;attempt++){
+            if(uploadController.signal.aborted)throw Error('上传已取消');
             partLoaded[index]=0;showUploadProgress();
             try{
               var part=await postWithUploadProgress('/api/admin/ppt-part',slice,{
                 'X-Admin-Key':sessionKey,'X-Ppt-Id':init.id,'X-Ppt-Upload-Id':init.uploadId,'X-Ppt-Part':String(index+1)
-              },function(loaded){partLoaded[index]=Math.min(slice.size,loaded);showUploadProgress()});
+              },function(loaded){partLoaded[index]=Math.min(slice.size,loaded);showUploadProgress()},uploadController.signal);
+              if(uploadController.signal.aborted)throw Error('上传已取消');
               parts[index]={partNumber:part.partNumber,etag:part.etag};
-              partLoaded[index]=slice.size;job.confirmedParts++;showUploadProgress();updateRecord(job);paintJob(job);
+              partLoaded[index]=slice.size;job.confirmedParts++;showUploadProgress();updateRecord(job);
+              if(currentJobId===job.id&&!$('job-view').hidden)paintJob(job);
               return;
             }catch(error){
+              if(uploadController.signal.aborted)throw Error('上传已取消');
               partLoaded[index]=0;showUploadProgress();
               if(attempt===3)throw new Error('第 '+(index+1)+' 个分片上传失败：'+error.message);
               await new Promise(function(resolve){setTimeout(resolve,attempt*500)});
@@ -945,17 +1041,22 @@
           }
         }
         async function worker(){
-          while(!failure&&nextPart<chunks){
+          while(!failure&&!uploadController.signal.aborted&&nextPart<chunks){
             var index=nextPart++;
             try{await uploadOne(index)}catch(error){failure=error;return}
           }
         }
-        await Promise.all(Array.from({length:Math.min(1,chunks)},function(){return worker()}));
-        if(failure){job.status='upload_failed';job.uploadError=failure.message;updateRecord(job);paintJob(job);throw failure}
-        button.textContent='正在确认上传…';
-        var completed=await apiPpt('complete',{id:init.id,uploadId:init.uploadId,parts:parts});
-        job.status=completed.status;job.progress=100;updateRecord(job);paintJob(job);
-        toast('提交成功，任务 '+init.id);return job;
+        try{
+          await Promise.all(Array.from({length:Math.min(1,chunks)},function(){return worker()}));
+          if(uploadController.signal.aborted)return null;
+          if(failure){job.status='upload_failed';job.uploadError=failure.message;updateRecord(job);if(currentJobId===job.id&&!$('job-view').hidden)paintJob(job);throw failure}
+          button.textContent='正在确认上传…';
+          var completed=await apiPpt('complete',{id:init.id,uploadId:init.uploadId,parts:parts});
+          if(uploadController.signal.aborted)return null;
+          job.status=completed.status;job.progress=100;updateRecord(job);
+          if(currentJobId===job.id&&!$('job-view').hidden)paintJob(job);
+          toast('提交成功，任务 '+init.id);return job;
+        }finally{if(activeUpload&&activeUpload.id===job.id)activeUpload=null}
       }
       async function submitText(brief,button){button.textContent='正在提交文字需求…';var created=await apiPpt('text',{prompt:brief});var job={id:created.id,name:'文字创作任务',size:0,brief:brief,createdAt:created.createdAt,status:created.status,automated:true,r2:true};updateRecord(job);paintJob(job);toast('文字需求已成功提交，任务 '+created.id);return job}
       $('submit').addEventListener('click',async function(){
@@ -1020,17 +1121,21 @@
           var right=document.createElement('div');right.className='task-right';
           var status=document.createElement('span');status.className='status';status.textContent=jobStatusLabel(job);right.append(status);
           if(job.status==='completed'&&job.r2){
-            if(PPT_PREVIEW_ENABLED){var preview=document.createElement('button');preview.className='button task-detail';preview.textContent='预览';preview.addEventListener('click',function(){openPptPreview(job)});right.append(preview)}
             var download=document.createElement('button');download.className='button task-download';download.textContent='下载 PPT';download.addEventListener('click',function(){downloadPpt(job,download,null)});right.append(download);
           }
           var detail=document.createElement('button');detail.className='button task-detail';detail.textContent=job.status==='completed'?'查看详情':'查看进度';detail.addEventListener('click',function(){paintJob(job);refreshJob()});right.append(detail);
-          if(PPT_CANCEL_ENABLED&&job.r2&&!['completed','cancelled'].includes(job.status)){var cancel=document.createElement('button');cancel.className='button task-cancel';cancel.textContent='终止';cancel.addEventListener('click',function(){cancelTask(job)});right.append(cancel)}
-          var remove=document.createElement('button');remove.className='button task-remove';remove.textContent='删除';remove.setAttribute('aria-label','从此设备删除任务记录');remove.addEventListener('click',function(){if(!confirm('仅从此设备移除这条记录？官网任务和成品不会被删除。'))return;saveRecords(loadRecords().filter(function(row){return row.id!==job.id}));renderTasks();toast('本地任务记录已移除')});right.append(remove);
+          var remove=document.createElement('button');remove.className='button task-remove';remove.textContent='删除';remove.setAttribute('aria-label','删除本机任务记录');remove.addEventListener('click',function(){
+            var uploading=activeUpload&&activeUpload.id===job.id;
+            if(!confirm(uploading?'停止当前浏览器里的素材上传，并删除这条任务记录？':'从此设备删除这条记录？已经进入 AI 设计或完成的官网任务不会因此取消。'))return;
+            if(uploading)activeUpload.controller.abort();
+            saveRecords(loadRecords().filter(function(row){return row.id!==job.id}));renderTasks();
+            toast(uploading?'当前上传已停止，记录已删除':'本机任务记录已删除');
+          });right.append(remove);
           box.append(left,right);list.append(box);
         });
         lookupCompletedDurations();
       }
-      $('clear-records').addEventListener('click',function(){if(!confirm('确定清空此设备的任务列表吗？清空后将无法在这里找到这些任务。'))return;saveRecords([]);renderTasks()});
+      $('clear-records').addEventListener('click',function(){if(!confirm('清空此设备的任务列表？当前浏览器仍在上传的任务也会停止；已提交的官网任务不会取消。'))return;if(activeUpload)activeUpload.controller.abort();saveRecords([]);renderTasks()});
       var saved=localKey();if(saved){password.value=saved;login(saved,true)}else showLock();
     })();
   </script>
