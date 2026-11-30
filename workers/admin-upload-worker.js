@@ -35,7 +35,7 @@ const MESSAGE_BOARD_DISCUSSION_TITLE_RE = /message[-\s]?board/i;
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, X-Admin-Key, X-Ppt-Id, X-Ppt-Upload-Id, X-Ppt-Part",
+  "Access-Control-Allow-Headers": "Content-Type, X-Admin-Key, X-Ppt-Id, X-Ppt-Upload-Id, X-Ppt-Part, X-Ppt-Bridge-Token",
   "Access-Control-Max-Age": "86400"
 };
 
@@ -65,14 +65,16 @@ export default {
     const isPptDownload = url.pathname.endsWith("/api/admin/ppt-download");
     const isPptSlide = url.pathname.endsWith("/api/admin/ppt-slide");
     const isPptAgent = url.pathname.endsWith("/api/admin/ppt-agent");
+    const isPptBridgeEvents = url.pathname.endsWith("/api/admin/ppt-bridge-events");
     const isCommunityRoute = isCommunityList || isCommunitySave || isCommunityDelete || isCommunityDraft || isCommunityRedditReply || isCommunityNexusReply;
     const isMessageBoardRoute = isMessageBoardList || isMessageBoardDelete;
 
-    if (!((request.method === "POST" && (isAuthCheck || isGalleryUpload || isGalleryList || isGalleryDelete || isCommunityRoute || isMessageBoardRoute || isPptHealth || isPptSubmit || pptAction || isPptAgent)) || (request.method === "GET" && (isPptSource || isPptDownload || isPptSlide)))) {
+    if (!((request.method === "POST" && (isAuthCheck || isGalleryUpload || isGalleryList || isGalleryDelete || isCommunityRoute || isMessageBoardRoute || isPptHealth || isPptSubmit || pptAction || isPptAgent || isPptBridgeEvents)) || (request.method === "GET" && (isPptSource || isPptDownload || isPptSlide || isPptBridgeEvents)))) {
       return jsonResponse({ success: false, error: "Not found" }, 404);
     }
 
     try {
+      if (isPptBridgeEvents) return await handlePptBridgeEvents(request, env);
       if (isPptSource) return await handlePptSource(request, env);
       if (isPptDownload) return await handlePptDownload(request, env);
       if (isPptSlide) return await handlePptSlide(request, env);
@@ -1374,6 +1376,8 @@ const PPT_SOURCE_LINK_MS = 72 * 60 * 60 * 1000;
 const PPT_DOWNLOAD_LINK_MS = 10 * 60 * 1000;
 const PPT_PROMPT_MAX_LENGTH = 6000;
 const PPT_PREVIEW_MAX_BYTES = 1024 * 1024;
+const PPT_BRIDGE_EVENT_NAMES = new Set(["dsh_discovered", "dsh_session_created", "dsh_g_sent"]);
+const PPT_BRIDGE_EVENT_LIMIT = 100;
 
 // Optional Dropbox App Folder bridge. Files contain an event and task ID only;
 // no prompt, source URL, Gmail address, admin key, or agent credentials.
@@ -1439,6 +1443,102 @@ async function pptReadTask(bucket, id) {
 }
 async function pptWriteTask(bucket, task) {
   await bucket.put(pptTaskKey(task.id), JSON.stringify(task), { httpMetadata: { contentType: "application/json" } });
+}
+
+function pptNormalizeBridgeEvent(raw) {
+  if (!raw || typeof raw !== "object") throw Object.assign(new Error("无效的 bridge 事件"), { status: 400 });
+  const event = String(raw.event || "").trim();
+  if (!PPT_BRIDGE_EVENT_NAMES.has(event)) throw Object.assign(new Error("不支持的 bridge 事件：" + event), { status: 400 });
+  const parsed = Date.parse(String(raw.ts || ""));
+  if (!Number.isFinite(parsed)) throw Object.assign(new Error("bridge 事件时间无效"), { status: 400 });
+  const item = { event, ts: new Date(parsed).toISOString() };
+  if (raw.durationMs !== undefined && raw.durationMs !== null) {
+    const durationMs = Number(raw.durationMs);
+    if (!Number.isFinite(durationMs) || durationMs < 0 || durationMs > 24 * 60 * 60 * 1000) throw Object.assign(new Error("bridge durationMs 无效"), { status: 400 });
+    item.durationMs = Math.round(durationMs);
+  }
+  if (typeof raw.ok === "boolean") item.ok = raw.ok;
+  const reason = String(raw.reason || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 500);
+  if (reason) item.reason = reason;
+  const sessionUrl = String(raw.sessionUrl || "").trim().slice(0, 1000);
+  if (sessionUrl) {
+    if (sessionUrl === "unknown") item.sessionUrl = "unknown";
+    else {
+      let parsedUrl;
+      try { parsedUrl = new URL(sessionUrl); } catch (_) { throw Object.assign(new Error("bridge sessionUrl 无效"), { status: 400 }); }
+      if (parsedUrl.protocol !== "https:" || (parsedUrl.hostname !== "chatgpt.com" && !parsedUrl.hostname.endsWith(".chatgpt.com"))) throw Object.assign(new Error("bridge sessionUrl 仅允许 ChatGPT HTTPS 链接"), { status: 400 });
+      item.sessionUrl = parsedUrl.href;
+    }
+  }
+  return item;
+}
+
+function pptBridgeTiming(event) {
+  const timing = { stage: event.event, at: event.ts };
+  if (event.durationMs !== undefined) timing.durationMs = event.durationMs;
+  if (event.sessionUrl) timing.sessionUrl = event.sessionUrl;
+  if (event.ok !== undefined) timing.ok = event.ok;
+  if (event.ok === false) timing.detail = event.reason ? "失败 · " + event.reason : "失败";
+  else if (event.event === "dsh_g_sent" && event.ok === true) timing.detail = "发送成功";
+  return timing;
+}
+
+async function handlePptBridgeEvents(request, env) {
+  const bucket = env.PPT_FILES;
+  if (!bucket) return pptError("任务存储不可用", 503);
+
+  if (request.method === "GET") {
+    const admin = request.headers.get("X-Admin-Key") || "";
+    if (!env.ADMIN_UPLOAD_SECRET || admin !== env.ADMIN_UPLOAD_SECRET) return pptError("Unauthorized", 401);
+    const id = new URL(request.url).searchParams.get("taskId") || "";
+    const task = await pptReadTask(bucket, id);
+    if (!task) return pptError("未找到任务", 404);
+    return jsonResponse({
+      success: true,
+      taskId: task.id,
+      events: Array.isArray(task.bridgeEvents) ? task.bridgeEvents : [],
+      updatedAt: task.bridgeUpdatedAt || null
+    });
+  }
+
+  if (!env.PPT_BRIDGE_EVENTS_SECRET) return pptError("Bridge 事件同步尚未配置", 503);
+  const token = request.headers.get("X-Ppt-Bridge-Token") || "";
+  if (!token || token !== env.PPT_BRIDGE_EVENTS_SECRET) return pptError("Unauthorized", 401);
+  const payload = await request.json().catch(() => null);
+  const taskId = String(payload?.taskId || "");
+  if (!pptSafeId(taskId)) return pptError("任务 ID 不正确", 400);
+  if (!Array.isArray(payload?.events) || payload.events.length < 1 || payload.events.length > 20) return pptError("events 应包含 1～20 条事件", 400);
+  const task = await pptReadTask(bucket, taskId);
+  if (!task) return pptError("未找到任务", 404);
+
+  const incoming = payload.events.map(pptNormalizeBridgeEvent);
+  const existing = Array.isArray(task.bridgeEvents) ? task.bridgeEvents.filter(item => item && typeof item === "object") : [];
+  const keys = new Set(existing.map(item => String(item.event || "") + "|" + String(item.ts || "")));
+  let accepted = 0;
+  for (const event of incoming) {
+    const key = event.event + "|" + event.ts;
+    if (keys.has(key)) continue;
+    keys.add(key);
+    existing.push(event);
+    accepted += 1;
+  }
+  existing.sort((a, b) => String(a.ts || "").localeCompare(String(b.ts || "")));
+  task.bridgeEvents = existing.slice(-PPT_BRIDGE_EVENT_LIMIT);
+
+  const timings = Array.isArray(task.timings) ? task.timings.filter(item => item && typeof item === "object") : [];
+  const timingKeys = new Set(timings.map(item => String(item.stage || "") + "|" + String(item.at || "")));
+  for (const event of task.bridgeEvents) {
+    const key = event.event + "|" + event.ts;
+    if (timingKeys.has(key)) continue;
+    timings.push(pptBridgeTiming(event));
+    timingKeys.add(key);
+  }
+  task.timings = timings.sort((a, b) => String(a.at || "").localeCompare(String(b.at || ""))).slice(-200);
+  task.bridgeUpdatedAt = new Date().toISOString();
+  const latestTs = incoming.reduce((max, item) => Math.max(max, Date.parse(item.ts) || 0), 0);
+  if (latestTs && (!task.updatedAt || latestTs > Date.parse(task.updatedAt))) task.updatedAt = new Date(latestTs).toISOString();
+  await pptWriteTask(bucket, task);
+  return jsonResponse({ success: true, taskId, accepted, total: task.bridgeEvents.length, events: task.bridgeEvents });
 }
 
 function pptNewId() {
@@ -1536,7 +1636,10 @@ async function handlePptStorage(request, env, action) {
         completedAt: task.completedAt || null,
         totalPages: task.totalPages || 0, completedPages: task.completedPages || 0,
         emailError: Boolean(task.emailError), dropboxNotifyError: Boolean(task.dropboxNotifyError),
-        dropboxNotifiedAt: task.dropboxNotifiedAt || null, previewPages: task.previewPages || []
+        dropboxNotifiedAt: task.dropboxNotifiedAt || null, previewPages: task.previewPages || [],
+        timings: Array.isArray(task.timings) ? task.timings : [],
+        bridgeEvents: Array.isArray(task.bridgeEvents) ? task.bridgeEvents : [],
+        bridgeUpdatedAt: task.bridgeUpdatedAt || null
       };
     }))).filter(Boolean).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     return jsonResponse({ success: true, tasks, cursor: listing.truncated ? listing.cursor : null, hasMore: Boolean(listing.truncated) });
