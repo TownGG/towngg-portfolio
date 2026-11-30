@@ -529,7 +529,7 @@
                     <span class="composer-tip">PPT、Word、截图、PNG 等 · 可选</span>
                   </div>
                 </div>
-                <p class="design-direction-note">页数、内容、风格，直接告诉 AI 就好。</p>
+                <p class="design-direction-note">有素材可留空；纯文字任务至少输入 4 个字。</p>
               </div>
             </div>
             <div class="submit-row"><div class="submit-note"><strong>逐页设计 · 导出高清 PPT</strong><small>有素材就上传，也可以只写文字。</small></div><button class="button primary" id="submit" type="button">开始 AI 设计</button></div>
@@ -1156,7 +1156,7 @@
       }
       async function submitText(brief,button){button.textContent='正在提交文字需求…';var created=await apiPpt('text',{prompt:brief});var job={id:created.id,name:'文字创作任务',size:0,brief:brief,createdAt:created.createdAt,status:created.status,automated:true,r2:true};updateRecord(job);paintJob(job);toast('文字需求已成功提交，任务 '+created.id);return job}
       $('submit').addEventListener('click',async function(){
-        var brief=$('prompt').value.trim();if(brief.length<4){toast('请填写至少 4 个字的内容与设计说明');return}
+        var brief=$('prompt').value.trim();if(!activeFile&&brief.length<4){toast('没有上传素材时，请至少输入 4 个字');return}
         if(activeFile&&prepPhase!=='ready'){toast('请等待素材上传完成');return}
         var button=this;button.disabled=true;button.textContent='正在提交…';
         submitting=true;
