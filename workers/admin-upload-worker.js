@@ -40,7 +40,7 @@ const corsHeaders = {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
@@ -76,7 +76,7 @@ export default {
       if (isPptSource) return await handlePptSource(request, env);
       if (isPptDownload) return await handlePptDownload(request, env);
       if (isPptSlide) return await handlePptSlide(request, env);
-      if (isPptAgent) return await handlePptAgent(request, env);
+      if (isPptAgent) return await handlePptAgent(request, env, ctx);
       assertEnv(env);
       authorize(request, env);
 
@@ -1756,6 +1756,30 @@ async function pptSlideImage(zip, page) {
   return { bytes: await pptZipBytes(zip, imagePath), mime };
 }
 
+async function pptTransformSlide(env, image) {
+  if (image.bytes.byteLength > 20 * 1048576) throw Error("页面原图较大，无法生成轻量预览");
+  const transformed = await env.IMAGES.input(new Blob([image.bytes], { type: image.mime }).stream())
+    .transform({ width: 480 }).output({ format: "image/webp", quality: 75 });
+  const response = await transformed.response();
+  if (!response.ok) throw Error("页面图片压缩失败");
+  return response.arrayBuffer();
+}
+
+async function pptWarmGallery(env, task) {
+  if (!env.IMAGES || !env.PPT_FILES || !task.totalPages) return;
+  const result = await env.PPT_FILES.get(pptResultKey(task.id));
+  if (!result || result.size > 80 * 1048576) return;
+  const zip = pptZipArchive(await result.arrayBuffer());
+  for (let page = 1; page <= Math.min(task.totalPages, 20); page++) {
+    const key = pptDerivedSlideKey(task.id, page);
+    if (await env.PPT_FILES.head(key)) continue;
+    try {
+      const preview = await pptTransformSlide(env, await pptSlideImage(zip, page));
+      await env.PPT_FILES.put(key, preview, { httpMetadata: { contentType: "image/webp" } });
+    } catch (error) { console.warn("PPT gallery page failed", task.id, page, String(error?.message || error)); }
+  }
+}
+
 async function handlePptSlide(request, env) {
   if (!env.PPT_FILES) return pptError("文件存储尚未启用", 503);
   const url = new URL(request.url), id = url.searchParams.get("id") || "";
@@ -1775,12 +1799,7 @@ async function handlePptSlide(request, env) {
   try {
     const image = await pptSlideImage(pptZipArchive(await result.arrayBuffer()), page);
     if (full) return new Response(image.bytes, { headers: { "Content-Type": image.mime, "Cache-Control": "private, max-age=600", "X-Content-Type-Options": "nosniff" } });
-    if (image.bytes.byteLength > 20 * 1048576) throw Error("页面原图较大，无法生成轻量预览");
-    const transformed = await env.IMAGES.input(new Blob([image.bytes], { type: image.mime }).stream())
-      .transform({ width: 480 }).output({ format: "image/webp", quality: 75 });
-    const response = await transformed.response();
-    if (!response.ok) throw Error("页面图片压缩失败");
-    const preview = await response.arrayBuffer();
+    const preview = await pptTransformSlide(env, image);
     await env.PPT_FILES.put(pptDerivedSlideKey(id, page), preview, { httpMetadata: { contentType: "image/webp" } });
     return new Response(preview, { headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=600", "X-Content-Type-Options": "nosniff" } });
   } catch (error) { return pptError("预览生成失败：" + String(error?.message || error), 422); }
@@ -1788,7 +1807,7 @@ async function handlePptSlide(request, env) {
 
 // A task-scoped callback for an external design agent. This token is unrelated
 // to the user's admin password and cannot list, read, or alter other jobs.
-async function handlePptAgent(request, env) {
+async function handlePptAgent(request, env, ctx) {
   const bucket = env.PPT_FILES;
   if (!bucket) return pptError("任务存储不可用", 503);
   const id = request.headers.get("X-Ppt-Id") || "";
@@ -1870,6 +1889,7 @@ async function handlePptAgent(request, env) {
     } catch (dropboxError) {
       console.error('PPT Dropbox completion signal failed', String(dropboxError?.message || 'unknown'));
     }
+    if (ctx?.waitUntil && env.IMAGES) ctx.waitUntil(pptWarmGallery(env, task).catch(error => console.warn('PPT gallery warmup failed', String(error?.message || error))));
     return jsonResponse({ success: true, id, status: "completed" });
   }
   return pptError("不支持的代理操作", 404);
