@@ -892,7 +892,48 @@
         previewTouch=null;
       },{passive:true});
       function postWithUploadProgress(path,body,headers,onProgress){return new Promise(function(resolve,reject){var xhr=new XMLHttpRequest();xhr.open('POST',path,true);Object.keys(headers||{}).forEach(function(key){xhr.setRequestHeader(key,headers[key])});xhr.upload.onprogress=function(event){if(event.lengthComputable&&event.total>0)onProgress(event.loaded,event.total)};xhr.onerror=function(){reject(Error('上传网络连接中断，请重试'))};xhr.onabort=function(){reject(Error('上传已中断'))};xhr.onload=function(){var data;try{data=JSON.parse(xhr.responseText)}catch(e){data=null}if(xhr.status<200||xhr.status>=300||!data||!data.success){reject(Error(data&&data.error||'服务器请求失败（'+xhr.status+'）'));return}resolve(data)};xhr.send(body)})}
-      async function uploadMaterial(file,brief,button){var init=await apiPpt('init',{name:file.name,size:file.size,prompt:brief});var job={id:init.id,name:file.name,size:file.size,brief:brief,createdAt:init.createdAt,status:'uploading',progress:0,automated:true,r2:true};updateRecord(job);paintJob(job);var parts=[],chunks=Math.ceil(file.size/init.chunkSize),uploadedBytes=0,lastProgress=-1;for(var i=0;i<chunks;i++){var slice=file.slice(i*init.chunkSize,Math.min(file.size,(i+1)*init.chunkSize));var part=await postWithUploadProgress('/api/admin/ppt-part',slice,{'X-Admin-Key':sessionKey,'X-Ppt-Id':init.id,'X-Ppt-Upload-Id':init.uploadId,'X-Ppt-Part':String(i+1)},function(loaded){var percent=Math.min(99,Math.floor((uploadedBytes+loaded)/file.size*100));if(percent===lastProgress)return;lastProgress=percent;job.progress=percent;paintJob(job);button.textContent='上传中 '+percent+'%'});parts.push({partNumber:part.partNumber,etag:part.etag});uploadedBytes+=slice.size;job.progress=Math.min(99,Math.floor(uploadedBytes/file.size*100));updateRecord(job);paintJob(job)}button.textContent='正在确认上传…';var completed=await apiPpt('complete',{id:init.id,uploadId:init.uploadId,parts:parts});job.status=completed.status;job.progress=100;updateRecord(job);paintJob(job);toast('提交成功，任务 '+init.id);return job}
+      async function uploadMaterial(file,brief,button){
+        var init=await apiPpt('init',{name:file.name,size:file.size,prompt:brief});
+        var job={id:init.id,name:file.name,size:file.size,brief:brief,createdAt:init.createdAt,status:'uploading',progress:0,automated:true,r2:true};
+        updateRecord(job);paintJob(job);
+        var chunks=Math.ceil(file.size/init.chunkSize),parts=new Array(chunks),partLoaded=new Array(chunks).fill(0),nextPart=0,failure=null,lastProgress=-1;
+        function showUploadProgress(){
+          var transferred=partLoaded.reduce(function(sum,bytes){return sum+bytes},0);
+          var percent=Math.min(99,Math.floor(transferred/file.size*100));
+          if(percent===lastProgress)return;
+          lastProgress=percent;job.progress=percent;paintJob(job);button.textContent='上传中 '+percent+'%';
+        }
+        async function uploadOne(index){
+          var start=index*init.chunkSize,slice=file.slice(start,Math.min(file.size,start+init.chunkSize));
+          for(var attempt=1;attempt<=3;attempt++){
+            partLoaded[index]=0;showUploadProgress();
+            try{
+              var part=await postWithUploadProgress('/api/admin/ppt-part',slice,{
+                'X-Admin-Key':sessionKey,'X-Ppt-Id':init.id,'X-Ppt-Upload-Id':init.uploadId,'X-Ppt-Part':String(index+1)
+              },function(loaded){partLoaded[index]=Math.min(slice.size,loaded);showUploadProgress()});
+              parts[index]={partNumber:part.partNumber,etag:part.etag};
+              partLoaded[index]=slice.size;showUploadProgress();updateRecord(job);
+              return;
+            }catch(error){
+              partLoaded[index]=0;showUploadProgress();
+              if(attempt===3)throw new Error('第 '+(index+1)+' 个分片上传失败：'+error.message);
+              await new Promise(function(resolve){setTimeout(resolve,attempt*500)});
+            }
+          }
+        }
+        async function worker(){
+          while(!failure&&nextPart<chunks){
+            var index=nextPart++;
+            try{await uploadOne(index)}catch(error){failure=error;return}
+          }
+        }
+        await Promise.all(Array.from({length:Math.min(3,chunks)},function(){return worker()}));
+        if(failure)throw failure;
+        button.textContent='正在确认上传…';
+        var completed=await apiPpt('complete',{id:init.id,uploadId:init.uploadId,parts:parts});
+        job.status=completed.status;job.progress=100;updateRecord(job);paintJob(job);
+        toast('提交成功，任务 '+init.id);return job;
+      }
       async function submitText(brief,button){button.textContent='正在提交文字需求…';var created=await apiPpt('text',{prompt:brief});var job={id:created.id,name:'文字创作任务',size:0,brief:brief,createdAt:created.createdAt,status:created.status,automated:true,r2:true};updateRecord(job);paintJob(job);toast('文字需求已成功提交，任务 '+created.id);return job}
       $('submit').addEventListener('click',async function(){
         var brief=$('prompt').value.trim();if(brief.length<4){toast('请填写至少 4 个字的内容与设计说明');return}
