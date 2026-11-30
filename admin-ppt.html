@@ -25,7 +25,7 @@
     .login .btn{width:100%;margin-top:14px}.note{color:#90a4be;font-size:13px;margin-top:14px}.error{color:#ff9a9a;min-height:24px;margin-top:12px}
     .toolbar{display:grid;grid-template-columns:minmax(180px,1fr) 190px auto;gap:12px;margin-bottom:18px}
     .status{display:inline-block;border-radius:99px;padding:5px 10px;font-size:12px;font-weight:750;background:#263951;color:#bcd3f6;white-space:nowrap}
-    .status.completed{background:#163f36;color:#8be9be}.status.designing,.status.exporting{background:#3a311b;color:#ffe29b}.status.email_sent,.status.uploaded{background:#293c61;color:#bdd3ff}
+    .status.completed{background:#163f36;color:#8be9be}.status.designing,.status.exporting{background:#3a311b;color:#ffe29b}.status.email_sent,.status.uploaded{background:#293c61;color:#bdd3ff}.status.timed_out{background:#512733;color:#ffb9c7}
     .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#90a3bf;font-weight:700;padding:15px 12px;border-bottom:1px solid #2c3b55}
     td{padding:19px 12px;border-bottom:1px solid #24344b;font-size:14px;vertical-align:middle}tr:last-child td{border-bottom:0}
     .task-id{font-weight:750;display:block;color:#e5efff;word-break:break-all}.muted{display:block;color:#8fa3be;font-size:12px;margin-top:5px}
@@ -71,7 +71,7 @@
       let loading = false;
       const waiting = s => ['email_sent','uploaded','uploading'].includes(s);
       const active = s => ['designing','exporting'].includes(s);
-      const statusText = {email_sent:'待接单',uploaded:'待接单',uploading:'素材上传中',designing:'设计中',exporting:'导出中',completed:'已完成'};
+      const statusText = {email_sent:'待接单',uploaded:'待接单',uploading:'素材上传中',designing:'设计中',exporting:'导出中',completed:'已完成',timed_out:'超时终止'};
       const displayStatus = t => t.hasResult ? 'completed' : t.status;
       const dateText = s => {if(!s)return '—'; const d=new Date(s);return Number.isNaN(d.getTime())?'—':d.toLocaleString('zh-CN',{hour12:false});};
       const request = async (path,body={}) => {
@@ -83,8 +83,8 @@
       const fmtSpan = ms => {if(!Number.isFinite(ms)||ms<0)return '—';const sec=Math.floor(ms/1000);return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');};
       const timingLabels={mail_sent:'任务邮件已发送',dropbox_queued:'Dropbox 已入队',accepted:'AI 已接单',analysis_start:'开始分析素材',analysis_end:'素材分析完成',image_start:'开始生成页面',image_end:'页面设计完成',quality_end:'页面校验完成',pptx_start:'开始合成 PPTX',pptx_end:'PPTX 合成完成',upload_start:'开始上传成品',upload_end:'成品上传完成',completed:'官网已交付',failure:'阶段发生错误',dsh_discovered:'dsh 发现任务',dsh_session_created:'ChatGPT 会话已创建',dsh_g_sent:'dsh 发送 G'};
       function renderTimings(task,cell){
-        const begin=Date.parse(task.createdAt),end=Date.parse(task.completedAt||task.updatedAt),hasEnd=Boolean(task.completedAt);
-        const total=document.createElement('strong');total.className='timing-total';total.textContent=Number.isFinite(begin)&&Number.isFinite(end)?fmtSpan(end-begin):'尚无记录';cell.append(total);
+        const begin=Date.parse(task.createdAt),end=Date.parse(task.completedAt||task.timedOutAt||task.updatedAt),hasEnd=Boolean(task.completedAt||task.timedOutAt);
+        const total=document.createElement('strong');total.className='timing-total';total.textContent=Number.isFinite(begin)&&Number.isFinite(end)?(task.timedOutAt?'已终止 · ':'')+fmtSpan(end-begin):'尚无记录';cell.append(total);
         if(!hasEnd){const hint=document.createElement('span');hint.className='timing-hint';hint.textContent='当前耗时持续更新';cell.append(hint);}
         const records=Array.isArray(task.timings)?task.timings.slice().sort((a,b)=>String(a.at).localeCompare(String(b.at))):[];
         if(!records.length){const hint=document.createElement('span');hint.className='timing-hint';hint.textContent='旧任务仅有总耗时';cell.append(hint);return;}
