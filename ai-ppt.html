@@ -476,6 +476,7 @@
       #job-view:not([hidden]) .job-actions .button{width:100%!important;min-width:0!important;min-height:49px;padding:12px 7px;grid-column:auto!important;order:initial!important;font-size:14px;border-radius:13px}
       #job-view:not([hidden]) .job-actions #job-download{box-shadow:0 7px 16px #7582eb3a}
     }
+    .task.glass{cursor:pointer}.task.glass:hover{border-color:#acb9ef;box-shadow:0 12px 30px #7d90cf25;transform:translateY(-2px)}.task.glass:focus-visible{outline:3px solid #746af1;outline-offset:3px}.task.glass .task-right button{cursor:pointer}
   </style>
 </head>
 <body>
@@ -1206,7 +1207,10 @@
         var rows=all.filter(function(job){return !query||[job.brief,job.name,job.id,jobStatusLabel(job)].some(function(value){return String(value||'').toLowerCase().includes(query)})});list.replaceChildren();
         if(!rows.length){list.innerHTML='<div class="empty"><strong>'+(all.length?'没有找到匹配的任务':'还没有设计任务')+'</strong><p>'+(all.length?'试试其他关键词或任务编号。':'回到创作工作台，创建你的第一个 PPT 设计任务。')+'</p></div>';return}
         rows.forEach(function(job){
-          var box=document.createElement('article');box.className='task glass';box.dataset.state=job.status;
+          var box=document.createElement('article');box.className='task glass';box.dataset.state=job.status;box.tabIndex=0;box.setAttribute('aria-label','查看任务：'+(job.brief||job.name||job.id));
+          function openDetail(){job.viewedAt=new Date().toISOString();saveRecords(loadRecords().map(function(row){return row.id===job.id?Object.assign({},row,{viewedAt:job.viewedAt}):row}));renderTasks();paintJob(job);refreshJob()}
+          box.addEventListener('click',function(event){if(event.target.closest('button,a,input,textarea'))return;openDetail()});
+          box.addEventListener('keydown',function(event){if(event.target!==box||(event.key!=='Enter'&&event.key!==' '))return;event.preventDefault();openDetail()});
           var processing=['email_sent','uploaded','designing','exporting'].includes(job.status);
           box.classList.toggle('is-processing',processing);
           var left=document.createElement('div'),h=document.createElement('h3'),p=document.createElement('p');left.className='task-copy';
@@ -1220,7 +1224,6 @@
           if(job.status==='completed'&&job.r2){
             var download=document.createElement('button');download.className='button task-download';download.textContent='下载 PPT';download.addEventListener('click',function(){downloadPpt(job,download,null)});right.append(download);
           }
-          var detail=document.createElement('button');detail.className='button task-detail';detail.textContent=job.status==='completed'?'查看详情':'查看进度';detail.addEventListener('click',function(){job.viewedAt=new Date().toISOString();saveRecords(loadRecords().map(function(row){return row.id===job.id?Object.assign({},row,{viewedAt:job.viewedAt}):row}));renderTasks();paintJob(job);refreshJob()});right.append(detail);
           var remove=document.createElement('button');remove.className='button task-remove';remove.textContent='删除';remove.setAttribute('aria-label','删除本机任务记录');remove.addEventListener('click',function(){
             var uploading=activeUpload&&activeUpload.id===job.id;
             if(!confirm(uploading?'停止当前浏览器里的素材上传，并删除这条任务记录？':'从此设备删除这条记录？已经进入 AI 设计或完成的官网任务不会因此取消。'))return;
