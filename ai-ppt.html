@@ -584,6 +584,7 @@
         if(job.status==='email_sent')return '已提交 · 等待 AI 接单';
         if(job.status==='uploaded')return '已提交 · 等待 AI 接单';
         if(job.status==='uploading')return '正在上传 · '+Math.round(job.progress||0)+'%';
+        if(job.status==='upload_failed')return '上传失败 · 请重新提交';
         return job.status||'等待处理';
       }
       var checkingJob=false,checkingTasks=false,lastJobCheck=null,taskBatchOffset=0;
@@ -891,7 +892,7 @@
         if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.25)showPptPreviewPage(pptPreview.index+(dx<0?1:-1));
         previewTouch=null;
       },{passive:true});
-      function postWithUploadProgress(path,body,headers,onProgress){return new Promise(function(resolve,reject){var xhr=new XMLHttpRequest();xhr.open('POST',path,true);Object.keys(headers||{}).forEach(function(key){xhr.setRequestHeader(key,headers[key])});xhr.upload.onprogress=function(event){if(event.lengthComputable&&event.total>0)onProgress(event.loaded,event.total)};xhr.onerror=function(){reject(Error('上传网络连接中断，请重试'))};xhr.onabort=function(){reject(Error('上传已中断'))};xhr.onload=function(){var data;try{data=JSON.parse(xhr.responseText)}catch(e){data=null}if(xhr.status<200||xhr.status>=300||!data||!data.success){reject(Error(data&&data.error||'服务器请求失败（'+xhr.status+'）'));return}resolve(data)};xhr.send(body)})}
+      function postWithUploadProgress(path,body,headers,onProgress){return new Promise(function(resolve,reject){var xhr=new XMLHttpRequest();xhr.open('POST',path,true);xhr.timeout=90000;Object.keys(headers||{}).forEach(function(key){xhr.setRequestHeader(key,headers[key])});xhr.upload.onprogress=function(event){if(event.lengthComputable&&event.total>0)onProgress(event.loaded,event.total)};xhr.onerror=function(){reject(Error('上传网络连接中断，请重试'))};xhr.ontimeout=function(){reject(Error('上传请求 90 秒无响应，准备重试'))};xhr.onabort=function(){reject(Error('上传已中断'))};xhr.onload=function(){var data;try{data=JSON.parse(xhr.responseText)}catch(e){data=null}if(xhr.status<200||xhr.status>=300||!data||!data.success){reject(Error(data&&data.error||'服务器请求失败（'+xhr.status+'）'));return}resolve(data)};xhr.send(body)})}
       async function uploadMaterial(file,brief,button){
         var init=await apiPpt('init',{name:file.name,size:file.size,prompt:brief});
         var job={id:init.id,name:file.name,size:file.size,brief:brief,createdAt:init.createdAt,status:'uploading',progress:0,automated:true,r2:true};
@@ -928,7 +929,7 @@
           }
         }
         await Promise.all(Array.from({length:Math.min(5,chunks)},function(){return worker()}));
-        if(failure)throw failure;
+        if(failure){job.status='upload_failed';job.uploadError=failure.message;updateRecord(job);paintJob(job);throw failure}
         button.textContent='正在确认上传…';
         var completed=await apiPpt('complete',{id:init.id,uploadId:init.uploadId,parts:parts});
         job.status=completed.status;job.progress=100;updateRecord(job);paintJob(job);
