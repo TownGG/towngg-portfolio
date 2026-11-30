@@ -81,7 +81,7 @@
         return data;
       };
       const fmtSpan = ms => {if(!Number.isFinite(ms)||ms<0)return '—';const sec=Math.floor(ms/1000);return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');};
-      const timingLabels={mail_sent:'任务邮件已发送',dropbox_queued:'Dropbox 已入队',accepted:'AI 已接单',analysis_start:'开始分析素材',analysis_end:'素材分析完成',image_start:'开始生成页面',image_end:'页面设计完成',quality_end:'页面校验完成',pptx_start:'开始合成 PPTX',pptx_end:'PPTX 合成完成',upload_start:'开始上传成品',upload_end:'成品上传完成',completed:'官网已交付',failure:'阶段发生错误',dsh_discovered:'dsh 发现任务',dsh_g_sent:'dsh 发送 G'};
+      const timingLabels={mail_sent:'任务邮件已发送',dropbox_queued:'Dropbox 已入队',accepted:'AI 已接单',analysis_start:'开始分析素材',analysis_end:'素材分析完成',image_start:'开始生成页面',image_end:'页面设计完成',quality_end:'页面校验完成',pptx_start:'开始合成 PPTX',pptx_end:'PPTX 合成完成',upload_start:'开始上传成品',upload_end:'成品上传完成',completed:'官网已交付',failure:'阶段发生错误',dsh_discovered:'dsh 发现任务',dsh_session_created:'ChatGPT 会话已创建',dsh_g_sent:'dsh 发送 G'};
       function renderTimings(task,cell){
         const begin=Date.parse(task.createdAt),end=Date.parse(task.completedAt||task.updatedAt),hasEnd=Boolean(task.completedAt);
         const total=document.createElement('strong');total.className='timing-total';total.textContent=Number.isFinite(begin)&&Number.isFinite(end)?fmtSpan(end-begin):'尚无记录';cell.append(total);
@@ -89,7 +89,7 @@
         const records=Array.isArray(task.timings)?task.timings.slice().sort((a,b)=>String(a.at).localeCompare(String(b.at))):[];
         if(!records.length){const hint=document.createElement('span');hint.className='timing-hint';hint.textContent='旧任务仅有总耗时';cell.append(hint);return;}
         const details=document.createElement('details');details.className='timing-detail';const summary=document.createElement('summary');summary.textContent='查看 '+records.length+' 条阶段记录';details.append(summary);
-        const ul=document.createElement('ul');ul.className='timing-list';for(const record of records){const li=document.createElement('li'),name=document.createElement('span'),clock=document.createElement('time');name.textContent=(timingLabels[record.stage]||record.stage)+(record.detail?' · '+record.detail:'');clock.textContent=dateText(record.at);li.append(name,clock);ul.append(li);}details.append(ul);cell.append(details);
+        const ul=document.createElement('ul');ul.className='timing-list';for(const record of records){const li=document.createElement('li'),name=document.createElement('span'),clock=document.createElement('time');const extra=[];if(record.detail)extra.push(record.detail);if(Number.isFinite(Number(record.durationMs)))extra.push('+'+fmtSpan(Number(record.durationMs)));name.textContent=(timingLabels[record.stage]||record.stage)+(extra.length?' · '+extra.join(' · '):'');if(typeof record.sessionUrl==='string'&&/^https:\/\/([^.]+\.)?chatgpt\.com\//i.test(record.sessionUrl)){const link=document.createElement('a');link.href=record.sessionUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='打开会话';link.style.marginLeft='8px';name.append(link);}clock.textContent=dateText(record.at);li.append(name,clock);ul.append(li);}details.append(ul);cell.append(details);
       }
       function render(){
         const q=$('search').value.trim().toLowerCase(),filter=$('filter').value;
