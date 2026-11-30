@@ -385,7 +385,9 @@
       .job-top h2{font-size:19px!important;line-height:1.48}
       .job-top .eyebrow{display:none}
       .job-meta{font-size:11px;color:#9ca6bc}
-      .job-flow{display:none}
+      .job-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+      .job-stage{padding:10px 3px;font-size:11px;line-height:1.3;border-radius:12px;white-space:nowrap}
+      .job-stage:before{font-size:17px;margin-bottom:3px}
       .job-focus{padding:20px 14px;border-radius:19px}
       .job-focus-current{font-size:58px}
       .job-complete{padding:16px;border-radius:18px}
@@ -507,7 +509,7 @@
            <div class="job-focus-number"><strong id="job-page-current" class="job-focus-current">1</strong><span class="job-focus-separator">/</span><span id="job-page-total" class="job-focus-total">1</span></div>
            <p id="job-page-note" class="job-page-note">正在准备页面</p>
          </div>
-         <div class="job-progress-label"><span>页面设计进度</span><strong id="job-page-count">等待接单</strong></div>
+         <div class="job-progress-label"><span id="job-progress-title">页面设计进度</span><strong id="job-page-count">等待接单</strong></div>
          <div class="job-meter" id="job-meter" role="progressbar" aria-label="页面设计进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="job-bar"></div></div>
          <div class="job-live"><span class="job-live-orb" aria-hidden="true"></span><strong id="job-live-label">正在准备任务</strong><span id="job-live-detail">任务状态会在这里更新</span><span id="job-check" class="job-check">等待首次检查</span></div>
          <div id="job-status" class="job-hint" aria-live="polite">正在准备提交…</div>
@@ -589,7 +591,7 @@
         var total=Number(job.totalPages)||0,done=Math.min(total,Number(job.completedPages)||0),show=total>0&&['designing','exporting','completed'].includes(job.status);
          var exporting=job.status==='exporting',completed=job.status==='completed';
          $('job-pages-panel').hidden=!show||completed;
-         $('job-page-count').textContent=total?(completed?'全部 '+total+' 页已完成':done+' / '+total+' 页完成'):'等待 AI 接单';
+         $('job-page-count').textContent=job.status==='uploading'?Math.round(job.progress||0)+'%':total?(completed?'全部 '+total+' 页已完成':done+' / '+total+' 页完成'):'等待 AI 接单';
          if(!show||completed)return;
          var page=exporting?total:Math.min(done+1,total);
          $('job-focus-kicker').textContent=exporting?'页面设计已完成':'AI 正在设计当前页面';
@@ -618,9 +620,12 @@
          var now=completed?-1:exporting?2:designing||waiting?1:job.status==='uploading'?0:-1;
         ['upload','design','export'].forEach(function(stage,i){var element=$('stage-'+stage);element.classList.toggle('done',!!flags[i]);element.classList.toggle('now',i===now);element.classList.toggle('waiting',waiting&&i===1)});
         $('job-meter').classList.toggle('is-active',job.status==='uploading'||active);
+         $('job-progress-title').textContent=job.status==='uploading'?'素材上传进度':'页面设计进度';
+         $('job-meter').setAttribute('aria-label',job.status==='uploading'?'素材上传进度':'页面设计进度');
          var designPercent=completed||exporting?100:designing&&total?Math.round(100*Math.min(1,done/total)):0;
-         $('job-bar').style.width=designPercent+'%';
-         $('job-meter').setAttribute('aria-valuenow',String(designPercent));
+         var visiblePercent=job.status==='uploading'?Math.max(0,Math.min(100,Number(job.progress)||0)):designPercent;
+         $('job-bar').style.width=visiblePercent+'%';
+         $('job-meter').setAttribute('aria-valuenow',String(visiblePercent));
         $('job-live-label').textContent=completed?'PPT 已完成':job.status==='uploading'?'正在上传素材':designing?'AI 正在设计第 '+Math.min(done+1,total||1)+' 页':exporting?'正在合成 PPT':waiting?'等待 AI 开始设计':'正在更新进度';
         $('job-live-detail').textContent=completed?'点击下方按钮下载':job.status==='uploading'?'上传 '+Math.round(job.progress||0)+'%':designing?'已完成 '+done+' / '+(total||'?')+' 页':exporting?'全部 '+total+' 页已设计完成':waiting?'开始设计后将显示逐页进度':'请稍候';
         $('job-check').hidden=completed;
@@ -886,7 +891,8 @@
         if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.25)showPptPreviewPage(pptPreview.index+(dx<0?1:-1));
         previewTouch=null;
       },{passive:true});
-      async function uploadMaterial(file,brief,button){var init=await apiPpt('init',{name:file.name,size:file.size,prompt:brief});var job={id:init.id,name:file.name,size:file.size,brief:brief,createdAt:init.createdAt,status:'uploading',progress:0,automated:true,r2:true};updateRecord(job);paintJob(job);var parts=[],chunks=Math.ceil(file.size/init.chunkSize);for(var i=0;i<chunks;i++){var slice=file.slice(i*init.chunkSize,Math.min(file.size,(i+1)*init.chunkSize));var part=await apiPpt('part',slice,{'X-Ppt-Id':init.id,'X-Ppt-Upload-Id':init.uploadId,'X-Ppt-Part':String(i+1)});parts.push({partNumber:part.partNumber,etag:part.etag});job.progress=Math.round((i+1)/chunks*100);job.status='uploading';updateRecord(job);paintJob(job);button.textContent='上传中 '+job.progress+'%'}button.textContent='正在提交设计任务…';var completed=await apiPpt('complete',{id:init.id,uploadId:init.uploadId,parts:parts});job.status=completed.status;job.progress=100;updateRecord(job);paintJob(job);toast('提交成功，任务 '+init.id);return job}
+      function postWithUploadProgress(path,body,headers,onProgress){return new Promise(function(resolve,reject){var xhr=new XMLHttpRequest();xhr.open('POST',path,true);Object.keys(headers||{}).forEach(function(key){xhr.setRequestHeader(key,headers[key])});xhr.upload.onprogress=function(event){if(event.lengthComputable&&event.total>0)onProgress(event.loaded,event.total)};xhr.onerror=function(){reject(Error('上传网络连接中断，请重试'))};xhr.onabort=function(){reject(Error('上传已中断'))};xhr.onload=function(){var data;try{data=JSON.parse(xhr.responseText)}catch(e){data=null}if(xhr.status<200||xhr.status>=300||!data||!data.success){reject(Error(data&&data.error||'服务器请求失败（'+xhr.status+'）'));return}resolve(data)};xhr.send(body)})}
+      async function uploadMaterial(file,brief,button){var init=await apiPpt('init',{name:file.name,size:file.size,prompt:brief});var job={id:init.id,name:file.name,size:file.size,brief:brief,createdAt:init.createdAt,status:'uploading',progress:0,automated:true,r2:true};updateRecord(job);paintJob(job);var parts=[],chunks=Math.ceil(file.size/init.chunkSize),uploadedBytes=0,lastProgress=-1;for(var i=0;i<chunks;i++){var slice=file.slice(i*init.chunkSize,Math.min(file.size,(i+1)*init.chunkSize));var part=await postWithUploadProgress('/api/admin/ppt-part',slice,{'X-Admin-Key':sessionKey,'X-Ppt-Id':init.id,'X-Ppt-Upload-Id':init.uploadId,'X-Ppt-Part':String(i+1)},function(loaded){var percent=Math.min(99,Math.floor((uploadedBytes+loaded)/file.size*100));if(percent===lastProgress)return;lastProgress=percent;job.progress=percent;paintJob(job);button.textContent='上传中 '+percent+'%'});parts.push({partNumber:part.partNumber,etag:part.etag});uploadedBytes+=slice.size;job.progress=Math.min(99,Math.floor(uploadedBytes/file.size*100));updateRecord(job);paintJob(job)}button.textContent='正在确认上传…';var completed=await apiPpt('complete',{id:init.id,uploadId:init.uploadId,parts:parts});job.status=completed.status;job.progress=100;updateRecord(job);paintJob(job);toast('提交成功，任务 '+init.id);return job}
       async function submitText(brief,button){button.textContent='正在提交文字需求…';var created=await apiPpt('text',{prompt:brief});var job={id:created.id,name:'文字创作任务',size:0,brief:brief,createdAt:created.createdAt,status:created.status,automated:true,r2:true};updateRecord(job);paintJob(job);toast('文字需求已成功提交，任务 '+created.id);return job}
       $('submit').addEventListener('click',async function(){
         var brief=$('prompt').value.trim();if(brief.length<4){toast('请填写至少 4 个字的内容与设计说明');return}
@@ -901,10 +907,8 @@
           if(activeFile&&activeFile.size>8*1048576){toast('当前上传服务暂不可用，请稍后再试');return}
           if(activeFile&&check.ok&&health&&health.configured){
             var form=new FormData();form.append('file',activeFile,activeFile.name);form.append('prompt',brief);
-            button.textContent='正在提交设计任务…';
-            var sent=await fetch('/api/admin/ppt-submit',{method:'POST',headers:{'X-Admin-Key':sessionKey},body:form,cache:'no-store'});
-            var data=await sent.json().catch(function(){return null});
-            if(!sent.ok||!data||!data.success){toast(data&&data.error||'自动提交失败，请稍后再试');return}
+            button.textContent='正在上传 0%';
+            var data=await postWithUploadProgress('/api/admin/ppt-submit',form,{'X-Admin-Key':sessionKey},function(loaded,total){button.textContent='正在上传 '+Math.min(99,Math.floor(loaded/total*100))+'%'});
             var job={id:data.id,name:activeFile.name,size:activeFile.size,brief:brief,createdAt:data.createdAt,status:'email_sent',automated:true};
             updateRecord(job);paintJob(job);toast('提交成功，任务 '+data.id);return;
           }
