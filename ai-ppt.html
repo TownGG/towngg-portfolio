@@ -189,6 +189,9 @@
     #job-view{flex:1;min-height:0;overflow-y:auto;padding-bottom:18px;overscroll-behavior:contain}
     /* Desktop task details use the browser's edge scrollbar, not a nested scrollbar inside the centered .main container. */
     @media(min-width:781px){
+      /* Keep the wallpaper pinned to the viewport while long task previews scroll. */
+      body:has(#job-view:not([hidden])){background:#f6f7ff}
+      body:has(#job-view:not([hidden]))::before{content:"";position:fixed;z-index:0;inset:0;pointer-events:none;background:#f6f7ff url('./assets/ai-ppt-ambient-scene.webp') center center / 100% 100% no-repeat}
       .app:has(#job-view:not([hidden])){height:auto;min-height:100dvh;overflow:visible}
       .app:has(#job-view:not([hidden])) .standalone-header{position:sticky;top:0;z-index:200}
       .main:has(#job-view:not([hidden])){height:auto;min-height:calc(100dvh - 68px);overflow:visible}
