@@ -37,6 +37,27 @@ async function request(action, body, extra = {}) {
   return data;
 }
 
+// Retry only transport failures for start. A server rejection is authoritative and must never be retried.
+// Re-sending the same start payload is safe only while the server still permits it;
+// the Worker remains responsible for checking the immutable four-minute deadline.
+async function startTask(totalPages) {
+  const delays = [2000, 5000];
+  for (let attempt = 0; attempt <= delays.length; attempt++) {
+    try {
+      const result = await request('start', { totalPages, completedPages: 0 });
+      if (result.status !== 'designing' || result.completedPages !== 0 || result.totalPages !== totalPages) {
+        throw new Error('Server did not confirm a fresh designing state.');
+      }
+      return result;
+    } catch (error) {
+      const isTransportError = error instanceof TypeError || error?.name === 'TimeoutError';
+      if (!isTransportError || attempt === delays.length) throw error;
+      console.error('Start connection failed; retrying (' + (attempt + 1) + '/' + delays.length + ').');
+      await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+    }
+  }
+}
+
 async function uploadResult(path) {
   const stats = await stat(path);
   if (!stats.isFile() || stats.size < 4 || stats.size > MAX_RESULT_BYTES) throw new Error('Result must be a PPTX file under 200 MB.');
@@ -85,7 +106,8 @@ const [command, ...args] = process.argv.slice(2);
 try {
   if (command === 'start') {
     const totalPages = Number(args[0]);
-    console.log((await request('start', { totalPages, completedPages: 0 })).status);
+    if (!Number.isInteger(totalPages) || totalPages < 1 || totalPages > 500) throw new Error('Invalid total page count.');
+    console.log((await startTask(totalPages)).status);
   } else if (command === 'progress') {
     const completedPages = Number(args[0]);
     const totalPages = Number(args[1]);
