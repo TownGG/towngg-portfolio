@@ -31,7 +31,7 @@ if (new URL(endpoint).origin !== 'https://towngg.com' || new URL(endpoint).pathn
 async function request(action, body, extra = {}) {
   const headers = { 'X-Ppt-Id': taskId, 'X-Ppt-Agent-Token': token, 'X-Ppt-Agent-Action': action, ...extra };
   if (!(body instanceof Uint8Array)) headers['Content-Type'] = 'application/json';
-  const response = await fetch(endpoint, { method: 'POST', headers, body: body instanceof Uint8Array ? body : JSON.stringify(body), signal: AbortSignal.timeout(120000) });
+  const response = await fetch(endpoint, { method: 'POST', headers, body: body instanceof Uint8Array ? body : JSON.stringify(body), signal: AbortSignal.timeout(action === 'start' ? 8000 : 120000) });
   const data = await response.json().catch(() => null);
   if (!response.ok || !data?.success) throw new Error('Server rejected ' + action + ': ' + (data?.error || response.status));
   return data;
