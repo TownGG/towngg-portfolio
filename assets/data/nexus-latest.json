@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-02T15:01:03Z",
+  "updatedAt": "2026-12-02T15:31:03Z",
   "mods": [
     {
       "platform": "nexus",
@@ -271,9 +271,9 @@
       "mod_name": "TGG Silk Lingerie Deluxe Edition",
       "mod_url": "https://www.nexusmods.com/starfield/mods/18668",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/18668/18668-1793322854-1298655200.png",
-      "total_downloads": 230,
-      "unique_downloads": 160,
-      "daily_downloads": 0,
+      "total_downloads": 231,
+      "unique_downloads": 161,
+      "daily_downloads": 1,
       "likes": 5,
       "views": 0
     }
