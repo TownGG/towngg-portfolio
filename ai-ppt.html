@@ -416,6 +416,28 @@
   <style>
     /* Finished PPTX preview: read original full-slide images in-browser, never upload thumbnails. */
     .job-gallery[hidden],.job-gallery-status[hidden]{display:none!important}
+    .task-lead{display:flex;align-items:center;gap:17px;flex:1;min-width:0}
+    .task-cover{width:124px;aspect-ratio:16/9;flex:none;display:grid;place-items:center;position:relative;overflow:hidden;border:1px solid #dce5f7;border-radius:10px;background:linear-gradient(135deg,#e7edff,#f7f8ff);color:#778ab2;font-size:12px;font-weight:750}
+    .task-cover img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;background:#e8edfa}
+    .task-cover img[hidden]{display:none}
+    .task-cover.is-loading span{animation:task-cover-breathe 1.5s ease-in-out infinite alternate}
+    @keyframes task-cover-breathe{from{opacity:.45}to{opacity:1}}
+    .job-compare{display:grid;gap:14px;min-width:0}
+    .job-compare.has-source.has-result{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start}
+    .job-compare>section{min-width:0}
+    .job-source[hidden],.job-source [hidden]{display:none!important}
+    .job-source-file{display:flex;align-items:center;gap:10px;padding:12px;background:#f1f5ff;border:1px solid #e0e8fa;border-radius:12px;margin-bottom:12px}
+    .job-source-icon{flex:none;display:grid;place-items:center;width:38px;height:42px;border-radius:8px;background:#e1e7ff;color:#6376c5;font-weight:800;font-size:10px}
+    .job-source-copy{flex:1;min-width:0}
+    .job-source-copy strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#253a78;font-size:13px}
+    .job-source-copy small{display:block;margin-top:4px;color:#8292b1;font-size:11px}
+    .job-source-preview{display:block;border:1px solid #d1dff5;border-radius:12px;overflow:hidden;background:#e8edfa}
+    .job-source-preview img{display:block;width:100%;max-height:340px;object-fit:contain}
+    .job-source-note{margin:10px 0;color:#7081aa;font-size:12px;line-height:1.6}
+    .job-source-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .job-source-actions .button{min-height:34px;padding:8px 12px;font-size:12px}
+    @media(max-width:780px){.task-lead{width:100%;gap:12px}.task-cover{width:96px;border-radius:9px}.job-compare.has-source.has-result{grid-template-columns:minmax(0,1fr)}.job-source-preview img{max-height:260px}}
+    @media(prefers-reduced-motion:reduce){.task-cover.is-loading span{animation:none}}
     .job-gallery{padding:20px;border:1px solid #dce5fc;border-radius:21px;background:#ffffffb0;box-shadow:inset 0 1px #fff}
     .job-gallery-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
     .job-gallery-head h3{margin:0;color:#253a78;font-size:17px;font-weight:800}
@@ -586,7 +608,15 @@
          <div class="job-live"><span class="job-live-orb" aria-hidden="true"></span><strong id="job-live-label">正在准备任务</strong><span id="job-live-detail">任务状态会在这里更新</span><span id="job-check" class="job-check">等待首次检查</span></div>
          <div id="job-status" class="job-hint" aria-live="polite">正在准备提交…</div>
         <div id="job-complete" class="job-complete" hidden><span class="job-complete-mark" aria-hidden="true">✓</span><div><strong>你的 PPT 已设计完成</strong><p id="job-complete-meta">高品质 PPTX 已准备好下载。</p><span id="job-complete-duration" class="job-complete-duration">总耗时同步中</span></div></div>
-        <section id="job-gallery" class="job-gallery" aria-labelledby="job-gallery-title" hidden><div class="job-gallery-head"><h3 id="job-gallery-title">页面预览</h3><span id="job-gallery-count">正在准备</span></div><div id="job-gallery-status" class="job-gallery-status" role="status" aria-live="polite">正在读取页面…</div><div id="job-gallery-grid" class="job-gallery-grid"></div><p class="job-gallery-tip">点击某一页即可放大查看</p></section>
+        <div id="job-compare" class="job-compare">
+        <section id="job-source" class="job-gallery job-source" aria-labelledby="job-source-title" hidden>
+          <div class="job-gallery-head"><h3 id="job-source-title">原始素材</h3><span>设计前</span></div>
+          <div class="job-source-file"><span class="job-source-icon" id="job-source-type">FILE</span><div class="job-source-copy"><strong id="job-source-name"></strong><small id="job-source-size"></small></div></div>
+          <a class="job-source-preview" id="job-source-preview" target="_blank" rel="noopener noreferrer" hidden><img id="job-source-image" alt="原始素材预览"></a>
+          <p id="job-source-note" class="job-source-note" role="status" aria-live="polite"></p>
+          <div class="job-source-actions"><button type="button" class="button" id="job-source-download">下载原素材</button><a class="button" id="job-source-open" target="_blank" rel="noopener noreferrer" hidden>打开 PDF 原稿</a></div>
+        </section>
+        <section id="job-gallery" class="job-gallery" aria-labelledby="job-gallery-title" hidden><div class="job-gallery-head"><h3 id="job-gallery-title">设计成品 · 设计后</h3><span id="job-gallery-count">正在准备</span></div><div id="job-gallery-status" class="job-gallery-status" role="status" aria-live="polite">正在读取页面…</div><div id="job-gallery-grid" class="job-gallery-grid"></div><p class="job-gallery-tip">点击某一页即可放大查看</p></section></div>
         <div class="job-actions"><button class="button" id="job-back" type="button">返回我的任务</button><button class="button" id="job-refresh" type="button">刷新进度</button><button class="button primary" id="job-download" type="button" hidden>下载 PPT</button></div><div class="job-hint" id="job-download-message" role="status" aria-live="polite" hidden></div></div></section>
       <footer class="standalone-footer">TGG AI · 让每一页，都惊艳呈现</footer>
     </main>
@@ -613,7 +643,7 @@
     </section>
   </div>
   <div class="toast" id="toast" hidden aria-live="polite"></div>
-  <script src="./assets/ai-ppt-preview.js"></script>
+  <script src="./assets/ai-ppt-preview.js?v=source-compare-1"></script>
   <script>
     (function(){
       'use strict';
@@ -628,7 +658,7 @@
       async function login(key,remember){var btn=$('unlock');btn.disabled=true;btn.textContent='正在验证…';msg.textContent='';try{await verify(key);sessionKey=key;if(remember){try{localStorage.setItem(KEY,key)}catch(e){}}else{try{localStorage.removeItem(KEY)}catch(e){}}showApp()}catch(e){msg.textContent=e.message||'验证失败'}finally{btn.disabled=false;btn.textContent='解锁工作台'}}
       $('gate-form').addEventListener('submit',function(e){e.preventDefault();var key=password.value.trim();if(key)login(key,$('remember').checked)});
       $('toggle-eye').addEventListener('click',function(){var visible=password.type==='text';password.type=visible?'password':'text';this.setAttribute('aria-label',visible?'显示密码':'隐藏密码')});
-      function showTab(tab){var unchanged=!$(tab==='job'?'job-view':tab==='tasks'?'tasks-view':'studio-view').hidden;$('studio-view').hidden=tab!=='studio';$('tasks-view').hidden=tab!=='tasks';$('job-view').hidden=tab!=='job';document.querySelectorAll('[data-tab]').forEach(function(btn){btn.classList.toggle('active',btn.dataset.tab===tab)});if(tab==='tasks'){renderTasks();refreshAllTasks()}if(!unchanged)window.scrollTo({top:0,behavior:'smooth'})}
+      function showTab(tab){var unchanged=!$(tab==='job'?'job-view':tab==='tasks'?'tasks-view':'studio-view').hidden;$('studio-view').hidden=tab!=='studio';$('tasks-view').hidden=tab!=='tasks';$('job-view').hidden=tab!=='job';document.querySelectorAll('[data-tab]').forEach(function(btn){btn.classList.toggle('active',btn.dataset.tab===tab)});if(tab!=='job'&&typeof releaseOriginalSource==='function')releaseOriginalSource();if(tab==='tasks'){renderTasks();refreshAllTasks()}if(!unchanged)window.scrollTo({top:0,behavior:'smooth'})}
       document.querySelectorAll('[data-tab]').forEach(function(btn){btn.addEventListener('click',function(){showTab(btn.dataset.tab)})});
       var file=$('file'),drop=$('dropzone');function prettySize(n){return n/1048576>=1?(n/1048576).toFixed(2)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
       function refreshPrepareUi(){
@@ -735,6 +765,7 @@
           $('job-complete-duration').textContent=completedDurationLabel(job);
         }
         renderJobPages(job);
+        showOriginalSource(job);
         showInlineGallery(job);
       }
       function formatElapsed(createdAt,finishedAt){
@@ -907,6 +938,110 @@
       $('job-download').addEventListener('click',function(){
         var job=loadRecords().find(function(row){return row.id===currentJobId});
         downloadPpt(job,this,$('job-download-message'));
+      });
+      // Only the authenticated website session may read covers and source materials.
+      async function fetchPptBinary(action,body,signal){
+        var response=await fetch('/api/admin/ppt-'+action,{method:'POST',headers:{'X-Admin-Key':sessionKey,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:signal});
+        if(!response.ok){var data=await response.json().catch(function(){return null});throw Error(data&&data.error||'请求失败（'+response.status+'）')}
+        return response;
+      }
+      var taskCoverCache=new Map(),taskCoverObserver=null;
+      function pruneTaskCovers(records){
+        var live=new Set(records.filter(function(job){return job.status==='completed'&&job.r2}).map(function(job){return job.id}));
+        taskCoverCache.forEach(function(entry,id){if(!live.has(id)){if(entry.url)URL.revokeObjectURL(entry.url);taskCoverCache.delete(id)}});
+      }
+      function taskCoverUrl(job){
+        var entry=taskCoverCache.get(job.id);
+        if(entry&&(!entry.failedAt||Date.now()-entry.failedAt<30000))return entry.promise;
+        entry={url:'',failedAt:0,promise:null};taskCoverCache.set(job.id,entry);
+        entry.promise=(async function(){
+          var response=await fetchPptBinary('slide-image',{id:job.id,page:1,full:false});
+          if(!/^image\/(png|jpeg|webp)$/i.test(response.headers.get('Content-Type')||''))throw Error('缩略图格式无效');
+          var blob=await response.blob();
+          if(!blob.size||blob.size>5*1048576)throw Error('缩略图大小异常');
+          if(taskCoverCache.get(job.id)!==entry)throw Error('任务已离开列表');
+          entry.url=URL.createObjectURL(blob);return entry.url;
+        })().catch(function(error){entry.failedAt=Date.now();throw error});
+        return entry.promise;
+      }
+      function makeTaskCover(job){
+        var cover=document.createElement('div'),img=document.createElement('img'),label=document.createElement('span');
+        cover.className='task-cover';img.alt='成品首页缩略图';img.hidden=true;img.decoding='async';label.textContent='PPT';cover.append(img,label);
+        function load(){
+          if(!cover.isConnected||$('tasks-view').hidden)return;
+          cover.classList.add('is-loading');
+          taskCoverUrl(job).then(function(url){if(!cover.isConnected)return;img.src=url;img.hidden=false;label.hidden=true}).catch(function(){if(cover.isConnected)label.textContent='PPT'}).finally(function(){cover.classList.remove('is-loading')});
+        }
+        cover._loadCover=load;
+        if(taskCoverObserver)taskCoverObserver.observe(cover);else queueMicrotask(load);
+        return cover;
+      }
+      var originalSource={id:'',request:0,controller:null,urls:[],blob:null};
+      function releaseOriginalSource(){
+        originalSource.request++;
+        if(originalSource.controller)originalSource.controller.abort();
+        originalSource.controller=null;originalSource.urls.forEach(function(url){URL.revokeObjectURL(url)});
+        originalSource.urls=[];originalSource.id='';originalSource.blob=null;
+        $('job-source-preview').hidden=true;$('job-source-preview').removeAttribute('href');$('job-source-image').removeAttribute('src');
+        $('job-source-open').hidden=true;$('job-source-open').removeAttribute('href');
+        $('job-source-download').disabled=false;
+      }
+      function sourceObjectUrl(blob){var url=URL.createObjectURL(blob);originalSource.urls.push(url);return url}
+      function sourceNote(value){$('job-source-note').textContent=value}
+      function sourceExt(job){return String(job.name||'').split('.').pop().toLowerCase()}
+      function showOriginalSource(job){
+        var has=Boolean(job&&job.r2&&Number(job.size)>0&&job.status!=='uploading'&&job.status!=='upload_failed');
+        $('job-source').hidden=!has;
+        $('job-compare').classList.toggle('has-source',has);$('job-compare').classList.toggle('has-result',job.status==='completed');
+        if(!has){if(originalSource.id)releaseOriginalSource();return}
+        if(originalSource.id===job.id)return;
+        releaseOriginalSource();originalSource.id=job.id;
+        var ext=sourceExt(job);
+        $('job-source-name').textContent=job.name||'原始素材';$('job-source-name').title=job.name||'';
+        $('job-source-type').textContent=ext.slice(0,5).toUpperCase()||'FILE';$('job-source-size').textContent=prettySize(job.size)+' · 上传原件';
+        if(!/^(png|jpe?g|webp|gif|bmp|pptx|pdf)$/.test(ext)){sourceNote('此格式暂不支持网页原样预览，可下载原始文件对比。');return}
+        if(job.size>32*1048576){sourceNote('原素材较大，为节省流量请下载原件查看。');return}
+        loadOriginalSource(job,ext);
+      }
+      async function loadOriginalSource(job,ext){
+        var current=++originalSource.request;originalSource.controller=new AbortController();
+        sourceNote('正在读取原始素材…');
+        try{
+          var response=await fetchPptBinary('source-file',{id:job.id},originalSource.controller.signal);
+          var raw=await response.blob();
+          if(current!==originalSource.request)return;
+          originalSource.blob=raw;
+          var url=null;
+          if(ext==='pptx'){
+            if(!window.TggPptxPreview||!window.TggPptxPreview.extractSourceCover){sourceNote('原稿预览组件暂不可用，可下载原件。');return}
+            url=await window.TggPptxPreview.extractSourceCover(await raw.arrayBuffer());
+            if(current!==originalSource.request){if(url)URL.revokeObjectURL(url);return}
+            if(!url){sourceNote('此 PPTX 未保存内置封面预览。请下载原件查看完整页面。');return}
+            originalSource.urls.push(url);sourceNote('原稿自带的封面预览 · 点击放大；完整页面请下载原件。');
+          }else if(ext==='pdf'){
+            var signature=await raw.slice(0,5).text();if(current!==originalSource.request)return;
+            if(signature!=='%PDF-')throw Error('PDF 格式无法识别');
+            $('job-source-open').href=sourceObjectUrl(new Blob([raw],{type:'application/pdf'}));$('job-source-open').hidden=false;
+            sourceNote('PDF 原稿已准备好，可打开浏览器内置预览对比。');return;
+          }else{
+            var mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
+            url=sourceObjectUrl(new Blob([raw],{type:mime}));sourceNote('原始上传图片 · 点击查看原图');
+          }
+          $('job-source-preview').href=url;$('job-source-image').src=url;$('job-source-preview').hidden=false;
+        }catch(error){if(current===originalSource.request)sourceNote('原素材预览暂不可用：'+(error.message||'请下载原件'))}
+        finally{if(current===originalSource.request)originalSource.controller=null}
+      }
+      $('job-source-image').addEventListener('error',function(){$('job-source-preview').hidden=true;sourceNote('原素材图片暂时无法显示，可下载原件。')});
+      $('job-source-download').addEventListener('click',async function(){
+        var job=loadRecords().find(function(row){return row.id===currentJobId});if(!job||job.id!==originalSource.id)return;
+        var button=this;button.disabled=true;
+        try{
+          var raw=originalSource.blob;
+          if(!raw)raw=await (await fetchPptBinary('source-file',{id:job.id})).blob();
+          var url=URL.createObjectURL(raw),link=document.createElement('a');link.href=url;link.download=job.name||'原始素材';document.body.append(link);link.click();link.remove();
+          setTimeout(function(){URL.revokeObjectURL(url)},60000);
+        }catch(error){toast(error.message||'原素材下载失败')}
+        finally{button.disabled=false}
       });
       var inlineGallery={id:'',urls:[],fullUrls:[],request:0,controller:null,state:'idle'};
       var pptPreview={job:null,index:0,previousOverflow:'',scale:1,panX:0,panY:0};
@@ -1256,6 +1391,9 @@
       function renderTasks(){
         var list=$('tasks-list'),all=loadRecords(),query=String($('task-search').value||'').trim().toLowerCase();
         var rows=all.filter(function(job){return !query||[job.brief,job.name,job.id,jobStatusLabel(job)].some(function(value){return String(value||'').toLowerCase().includes(query)})});list.replaceChildren();
+        if(taskCoverObserver)taskCoverObserver.disconnect();
+        pruneTaskCovers(all);
+        taskCoverObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(function(entries,observer){entries.forEach(function(entry){if(entry.isIntersecting){observer.unobserve(entry.target);entry.target._loadCover()}})},{rootMargin:'80px'}):null;
         if(!rows.length){list.innerHTML='<div class="empty"><strong>'+(all.length?'没有找到匹配的任务':'还没有设计任务')+'</strong><p>'+(all.length?'试试其他关键词或任务编号。':'回到创作工作台，创建你的第一个 PPT 设计任务。')+'</p></div>';return}
         rows.forEach(function(job){
           var box=document.createElement('article');box.className='task glass';box.dataset.state=job.status;box.tabIndex=0;box.classList.toggle('is-new',!job.viewedAt);box.setAttribute('aria-label','查看任务：'+(job.brief||job.name||job.id));
@@ -1282,7 +1420,9 @@
             saveRecords(loadRecords().filter(function(row){return row.id!==job.id}));renderTasks();
             toast(uploading?'当前上传已停止，记录已删除':'本机任务记录已删除');
           });right.append(remove);
-          box.append(left,right);list.append(box);
+          var lead=document.createElement('div');lead.className='task-lead';
+          if(job.status==='completed'&&job.r2)lead.append(makeTaskCover(job));
+          lead.append(left);box.append(lead,right);list.append(box);
         });
         lookupCompletedDurations();
       }
