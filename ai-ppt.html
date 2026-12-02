@@ -541,7 +541,21 @@
     .composer-file.is-ready:after{background:#39c5a4}
     @media(prefers-reduced-motion:reduce){.file-selected.is-uploading .file-progress-fill:after,.file-selected.is-uploading .file-meta small:before,.composer-file.is-uploading:before{animation:none}.file-progress-fill,.composer-file:after{transition:none}}
   </style>
-</head>
+<style>
+#job-compare {display:block}
+#source-entry,#source-close {font:inherit;font-size:13px;color:#41588a;background:transparent;border:0;cursor:pointer;padding:8px}
+#source-entry {float:right;position:relative;z-index:1;margin:12px}
+#source-entry[hidden] {display:none}
+#source-dialog {width:min(580px,92vw);max-height:86dvh;padding:0;border:0;border-radius:16px}
+#source-dialog::backdrop {background:#101725a6}
+#job-gallery-grid:has(>:only-child) {grid-template-columns:minmax(0,1fr)}
+#ppt-preview-dialog {position:relative;padding:0;background:#191919;box-shadow:none;gap:0}
+#ppt-preview-stage {border-radius:0;background:transparent}
+#ppt-preview-image {aspect-ratio:auto;box-shadow:none}
+#ppt-preview-dialog .ppt-preview-heading,#ppt-preview-dialog .ppt-preview-footer {display:none}
+#ppt-preview-close {position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:auto;padding:0 16px;color:white;background:#252525db;border-radius:24px;font-size:15px}
+#ppt-preview-stage button:disabled {visibility:hidden}
+</style></head>
 <body>
   <div class="stars" aria-hidden="true"></div>
   <section class="lock" id="lock">
@@ -609,14 +623,15 @@
          <div id="job-status" class="job-hint" aria-live="polite">正在准备提交…</div>
         <div id="job-complete" class="job-complete" hidden><span class="job-complete-mark" aria-hidden="true">✓</span><div><strong>你的 PPT 已设计完成</strong><p id="job-complete-meta">高品质 PPTX 已准备好下载。</p><span id="job-complete-duration" class="job-complete-duration">总耗时同步中</span></div></div>
         <div id="job-compare" class="job-compare">
-        <section id="job-source" class="job-gallery job-source" aria-labelledby="job-source-title" hidden>
-          <div class="job-gallery-head"><h3 id="job-source-title">原始素材</h3><span>设计前</span></div>
+        <button type="button" id="source-entry" hidden>查看原稿</button>
+        <dialog id="source-dialog" aria-labelledby="job-source-title"><section id="job-source" class="job-gallery job-source" aria-labelledby="job-source-title" hidden>
+          <div class="job-gallery-head"><h3 id="job-source-title">原始素材</h3><button type="button" id="source-close">关闭</button></div>
           <div class="job-source-file"><span class="job-source-icon" id="job-source-type">FILE</span><div class="job-source-copy"><strong id="job-source-name"></strong><small id="job-source-size"></small></div></div>
           <a class="job-source-preview" id="job-source-preview" target="_blank" rel="noopener noreferrer" hidden><img id="job-source-image" alt="原始素材预览"></a>
           <p id="job-source-note" class="job-source-note" role="status" aria-live="polite"></p>
           <div class="job-source-actions"><button type="button" class="button" id="job-source-download">下载原素材</button><a class="button" id="job-source-open" target="_blank" rel="noopener noreferrer" hidden>打开 PDF 原稿</a></div>
-        </section>
-        <section id="job-gallery" class="job-gallery" aria-labelledby="job-gallery-title" hidden><div class="job-gallery-head"><h3 id="job-gallery-title">设计成品 · 设计后</h3><span id="job-gallery-count">正在准备</span></div><div id="job-gallery-status" class="job-gallery-status" role="status" aria-live="polite">正在读取页面…</div><div id="job-gallery-grid" class="job-gallery-grid"></div><p class="job-gallery-tip">点击某一页即可放大查看</p></section></div>
+        </section></dialog>
+        <section id="job-gallery" class="job-gallery" aria-labelledby="job-gallery-title" hidden><div class="job-gallery-head"><h3 id="job-gallery-title">设计成品</h3><span id="job-gallery-count">正在准备</span></div><div id="job-gallery-status" class="job-gallery-status" role="status" aria-live="polite">正在读取页面…</div><div id="job-gallery-grid" class="job-gallery-grid"></div><p class="job-gallery-tip">点击某一页即可放大查看</p></section></div>
         <div class="job-actions"><button class="button" id="job-back" type="button">返回我的任务</button><button class="button" id="job-refresh" type="button">刷新进度</button><button class="button primary" id="job-download" type="button" hidden>下载 PPT</button></div><div class="job-hint" id="job-download-message" role="status" aria-live="polite" hidden></div></div></section>
       <footer class="standalone-footer">TGG AI · 让每一页，都惊艳呈现</footer>
     </main>
@@ -637,7 +652,7 @@
   </div>
   <div class="ppt-preview-overlay" id="ppt-preview-overlay" hidden>
     <section class="ppt-preview-shell" id="ppt-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="ppt-preview-title" tabindex="-1">
-      <div class="ppt-preview-header"><div class="ppt-preview-heading"><strong id="ppt-preview-title">PPT 预览</strong><span id="ppt-preview-name">正在准备…</span></div><button class="ppt-preview-close" id="ppt-preview-close" type="button" aria-label="关闭 PPT 预览">×</button></div>
+      <div class="ppt-preview-header"><div class="ppt-preview-heading"><strong id="ppt-preview-title">PPT 预览</strong><span id="ppt-preview-name">正在准备…</span></div><button class="ppt-preview-close" id="ppt-preview-close" type="button" aria-label="关闭 PPT 预览">× 关闭</button></div>
       <div class="ppt-preview-stage" id="ppt-preview-stage"><img class="ppt-preview-image" id="ppt-preview-image" alt="" hidden><div class="ppt-preview-message" id="ppt-preview-message" role="status" aria-live="polite">正在读取 PPT 页面…</div><button class="ppt-preview-nav ppt-preview-prev" id="ppt-preview-prev" type="button" aria-label="上一页" hidden>‹</button><button class="ppt-preview-nav ppt-preview-next" id="ppt-preview-next" type="button" aria-label="下一页" hidden>›</button></div>
       <div class="ppt-preview-footer"><span class="ppt-preview-page" id="ppt-preview-count">准备中</span><div class="ppt-preview-zoom"><button id="ppt-zoom-out" type="button" aria-label="缩小页面">−</button><button id="ppt-zoom-reset" type="button" aria-label="恢复适配大小">100%</button><button id="ppt-zoom-in" type="button" aria-label="放大页面">+</button></div><button class="button primary" id="ppt-preview-download" type="button">下载 PPT</button></div>
     </section>
@@ -765,7 +780,12 @@
           $('job-complete-duration').textContent=completedDurationLabel(job);
         }
         renderJobPages(job);
-        showOriginalSource(job);
+        $('source-entry').hidden=!(job.r2 && Number(job.size)>0 && !['uploading','upload_failed'].includes(job.status));
+        $('source-entry').onclick=function(){
+          showOriginalSource(job);
+          $('source-dialog').showModal();
+        };
+        $('source-close').onclick=function(){ $('source-dialog').close(); };
         showInlineGallery(job);
       }
       function formatElapsed(createdAt,finishedAt){
