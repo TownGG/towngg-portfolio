@@ -136,5 +136,18 @@
     }
   }
 
-  root.TggPptxPreview = { extractPages: extractPages, maxBytes: MAX_PPTX_BYTES };
+  // Original editable decks cannot be rendered by the image-only extractor.
+  // Use their authentic Office package thumbnail, never a random embedded picture.
+  async function extractSourceCover(buffer) {
+    var zip = zipEntries(buffer);
+    var path = Array.from(zip.entries.keys()).find(function (name) {
+      return /^docProps\/thumbnail\.(png|jpe?g|webp)$/i.test(name);
+    });
+    if (!path) return null;
+    if (zip.entries.get(path).size > 5 * 1048576) throw Error('原稿内置预览过大');
+    var ext = path.split('.').pop().toLowerCase();
+    var mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+    return URL.createObjectURL(new Blob([await entryBytes(zip, path)], { type: mime }));
+  }
+  root.TggPptxPreview = { extractPages: extractPages, extractSourceCover: extractSourceCover, maxBytes: MAX_PPTX_BYTES };
 })(window);
