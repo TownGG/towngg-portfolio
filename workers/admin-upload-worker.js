@@ -60,7 +60,7 @@ export default {
     const isMessageBoardDelete = url.pathname.endsWith("/api/admin/message-board-delete");
     const isPptHealth = url.pathname.endsWith("/api/admin/ppt-health");
     const isPptSubmit = url.pathname.endsWith("/api/admin/ppt-submit");
-    const pptAction = ["init", "text", "part", "complete", "submit", "discard", "status", "list", "preview", "result", "result-link"].find(action => url.pathname.endsWith("/api/admin/ppt-" + action));
+    const pptAction = ["init", "text", "part", "complete", "submit", "discard", "status", "list", "preview", "result", "result-link", "slide-image", "source-file"].find(action => url.pathname.endsWith("/api/admin/ppt-" + action));
     const isPptSource = url.pathname.endsWith("/api/admin/ppt-source");
     const isPptDownload = url.pathname.endsWith("/api/admin/ppt-download");
     const isPptSlide = url.pathname.endsWith("/api/admin/ppt-slide");
@@ -1695,6 +1695,19 @@ async function handlePptStorage(request, env, action) {
   const body = await request.json();
   const task = await pptReadTask(bucket, String(body.id || ""));
   if (!task) return pptError("未找到任务", 404);
+  // Authenticated UI reads do not issue or invalidate the agent/download token.
+  if (action === "source-file") {
+    if (task.draft || task.status === "uploading" || !task.size) return pptError("没有可查看的原始素材", 404);
+    const source = await bucket.get(task.sourceKey || pptSourceKey(task.id));
+    if (!source) return pptError("原始素材不存在或已清理", 404);
+    const headers = { "Content-Type": "application/octet-stream", "Content-Disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(task.name || "source"), "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
+    if (Number.isSafeInteger(source.size)) headers["Content-Length"] = String(source.size);
+    return new Response(source.body, { headers });
+  }
+  if (action === "slide-image") {
+    if (task.draft) return pptError("未找到已提交任务", 404);
+    return pptReadSlideImage(env, task, Number(body.page), body.full === true);
+  }
   if (action === "discard") {
     if (!task.draft) return pptError("只能撤销未提交的临时素材", 409);
     if (task.uploadId) await bucket.resumeMultipartUpload(task.sourceKey || pptSourceKey(task.id), task.uploadId).abort().catch(() => {});
@@ -1912,6 +1925,11 @@ async function handlePptSlide(request, env) {
   const full = url.searchParams.get("full") === "1";
   const task = await pptReadTask(env.PPT_FILES, id);
   if (!task || !token || token !== task.downloadToken || Date.now() > task.downloadExpiresAt) return pptError("预览链接已过期，请重新打开任务详情", 403);
+  return pptReadSlideImage(env, task, page, full);
+}
+
+async function pptReadSlideImage(env, task, page, full) {
+  const id = task.id;
   if (!Number.isInteger(page) || page < 1 || page > 100 || (task.totalPages && page > task.totalPages)) return pptError("预览页码无效", 400);
   if (!full) {
     const cached = await env.PPT_FILES.get(pptDerivedSlideKey(id, page));
