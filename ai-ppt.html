@@ -558,19 +558,7 @@
 </style></head>
 <body>
   <div class="stars" aria-hidden="true"></div>
-  <section class="lock" id="lock">
-    <form class="lock-card glass" id="gate-form">
-      <div class="lock-mark"><svg class="icon lg" viewBox="0 0 24 24"><path d="m12 2 2.1 6.1L20 10l-5.9 2-2.1 6L10 12 4 10l6-1.9z"/><path d="m19 17 .8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/></svg></div>
-      <div class="eyebrow">TOWNGG / SECURE WORKSPACE</div><h1>AI Slides <span style="color:#68d3ff">Studio.</span></h1>
-      <p>输入访问密码，开始你的 AI PPT 设计。</p>
-      <label class="field-label" for="password">访问密码</label>
-      <div class="password"><input id="password" type="password" autocomplete="current-password" required placeholder="请输入访问密码"><button type="button" id="toggle-eye" class="show" aria-label="显示密码"><svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-      <label class="checkrow"><input id="remember" type="checkbox" checked>在此设备记住登录状态</label>
-      <button class="button primary full" id="unlock" type="submit">解锁工作台</button><div class="lock-error" id="gate-error" aria-live="polite"></div>
-      <p><a href="ai-ppt-privacy.html">隐私政策</a></p>
-    </form>
-  </section>
-  <div class="app" id="app" hidden>
+  <div class="app" id="app">
     <header class="standalone-header">
       <a class="brand" href="./ai-ppt.html"><div class="brand-icon" aria-hidden="true"></div><div><strong>TGG AI</strong><small>AI PPT Studio</small></div></a>
       <nav class="header-nav" aria-label="AI PPT 页面导航"><button class="nav-btn active" data-tab="studio">创作</button><button class="nav-btn" data-tab="tasks">我的任务</button><span class="engine-pill"><span class="spark">✦</span>AI 服务 · <span class="engine-state">连接中</span></span></nav>
@@ -665,15 +653,10 @@
       'use strict';
       var KEY='towngg_admin_upload_key', RECORDS='tgg_ai_slides_frontend_tasks_v1', PPT_GALLERY_FAST=false;
       var $=function(id){return document.getElementById(id)}, sessionKey='', activeFile=null, activeUpload=null, currentJobId='', preparedFile=null, prepGeneration=0, prepController=null, prepPhase='idle', prepPercent=0, submitting=false;
-      var lock=$('lock'), app=$('app'), password=$('password'), msg=$('gate-error'), toastTimer;
+      var toastTimer;
       function toast(text){var el=$('toast');el.textContent=text;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.hidden=true},4500)}
       function localKey(){try{return localStorage.getItem(KEY)||''}catch(e){return ''}}
-      function showApp(){lock.hidden=true;app.hidden=false;showTab('studio');renderTasks();fetch('/api/admin/ppt-health',{method:'POST',headers:{'X-Admin-Key':sessionKey},cache:'no-store'}).then(function(response){if(!response.ok)throw Error('服务暂不可用');return response.json()}).then(function(data){PPT_GALLERY_FAST=Boolean(data&&data.gallerySupported);$('upload-limit').textContent='支持 PPT、Word、截图、PNG 等多种格式 · 单文件最大 '+(data&&data.r2Configured?'200 MB':'8 MB');document.querySelector('.engine-state').textContent=data&&(data.r2Configured||data.configured)?'可用':'维护中';renderTasks()}).catch(function(){PPT_GALLERY_FAST=false;$('upload-limit').textContent='支持 PPT、Word、截图、PNG 等多种格式';document.querySelector('.engine-state').textContent='连接异常'})}
-      function showLock(){sessionKey='';lock.hidden=false;app.hidden=true;password.value='';msg.textContent=''}
-      async function verify(key){var res=await fetch('/api/admin/gallery-list',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':key},body:'{}',cache:'no-store'});var data=await res.json().catch(function(){return null});if(!res.ok||!data||data.success!==true)throw new Error('访问密码错误或验证服务暂不可用');return true}
-      async function login(key,remember){var btn=$('unlock');btn.disabled=true;btn.textContent='正在验证…';msg.textContent='';try{await verify(key);sessionKey=key;if(remember){try{localStorage.setItem(KEY,key)}catch(e){}}else{try{localStorage.removeItem(KEY)}catch(e){}}showApp()}catch(e){msg.textContent=e.message||'验证失败'}finally{btn.disabled=false;btn.textContent='解锁工作台'}}
-      $('gate-form').addEventListener('submit',function(e){e.preventDefault();var key=password.value.trim();if(key)login(key,$('remember').checked)});
-      $('toggle-eye').addEventListener('click',function(){var visible=password.type==='text';password.type=visible?'password':'text';this.setAttribute('aria-label',visible?'显示密码':'隐藏密码')});
+      function showApp(){showTab('studio');renderTasks();fetch('/api/admin/ppt-health',{method:'POST',headers:{'X-Ppt-Owner':ownerKey,'X-Admin-Key':sessionKey},cache:'no-store'}).then(function(response){if(!response.ok)throw Error('服务暂不可用');return response.json()}).then(function(data){PPT_GALLERY_FAST=Boolean(data&&data.gallerySupported);$('upload-limit').textContent='支持 PPT、Word、截图、PNG 等多种格式 · 单文件最大 '+(data&&data.r2Configured?'200 MB':'8 MB');document.querySelector('.engine-state').textContent=data&&(data.r2Configured||data.configured)?'可用':'维护中';renderTasks()}).catch(function(){PPT_GALLERY_FAST=false;$('upload-limit').textContent='支持 PPT、Word、截图、PNG 等多种格式';document.querySelector('.engine-state').textContent='连接异常'})}
       function showTab(tab){var unchanged=!$(tab==='job'?'job-view':tab==='tasks'?'tasks-view':'studio-view').hidden;$('studio-view').hidden=tab!=='studio';$('tasks-view').hidden=tab!=='tasks';$('job-view').hidden=tab!=='job';document.querySelectorAll('[data-tab]').forEach(function(btn){btn.classList.toggle('active',btn.dataset.tab===tab)});if(tab!=='job'&&typeof releaseOriginalSource==='function')releaseOriginalSource();if(tab==='tasks'){renderTasks();refreshAllTasks()}if(!unchanged)window.scrollTo({top:0,behavior:'smooth'})}
       document.querySelectorAll('[data-tab]').forEach(function(btn){btn.addEventListener('click',function(){showTab(btn.dataset.tab)})});
       var file=$('file'),drop=$('dropzone');function prettySize(n){return n/1048576>=1?(n/1048576).toFixed(2)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
@@ -809,7 +792,7 @@
         }
         document.querySelectorAll('.task-elapsed').forEach(function(element){element.textContent=' · 用时 '+formatElapsed(element.dataset.createdAt)});
       }
-      async function apiPpt(action,body,additional){var response=await fetch('/api/admin/ppt-'+action,{method:'POST',headers:Object.assign({'X-Admin-Key':sessionKey},additional||{},body instanceof Blob?{}:{'Content-Type':'application/json'}),body:body instanceof Blob?body:JSON.stringify(body),cache:'no-store'});var data=await response.json().catch(function(){return null});if(!response.ok||!data||!data.success)throw Error(data&&data.error||'服务器请求失败（'+response.status+'）');return data}
+      async function apiPpt(action,body,additional){var response=await fetch('/api/admin/ppt-'+action,{method:'POST',headers:Object.assign({'X-Ppt-Owner':ownerKey,'X-Admin-Key':sessionKey},additional||{},body instanceof Blob?{}:{'Content-Type':'application/json'}),body:body instanceof Blob?body:JSON.stringify(body),cache:'no-store'});var data=await response.json().catch(function(){return null});if(!response.ok||!data||!data.success)throw Error(data&&data.error||'服务器请求失败（'+response.status+'）');return data}
       function mergeTaskState(job,state){job.status=state.status;job.completedPages=state.completedPages||0;job.totalPages=state.totalPages||0;if(state.completedAt)job.completedAt=state.completedAt;if(state.cancelledAt)job.cancelledAt=state.cancelledAt;if(state.timedOutAt)job.timedOutAt=state.timedOutAt;job.previewPages=Array.isArray(state.previewPages)?state.previewPages.filter(function(page){return Number.isInteger(page)&&page>=1&&page<=job.totalPages}):[];return job}
       async function refreshJob(silent){
         if(checkingJob)return;
@@ -899,7 +882,7 @@
       document.addEventListener('keydown',function(event){if(event.key==='Escape'&&!$('ppt-download-overlay').hidden){$('ppt-download-overlay').hidden=true}});
       async function legacyPptDownload(job){
         downloadModalState('pending','正在读取文件','正在准备下载，请稍候。','正在读取文件…','请稍候','准备好后将开始保存。');
-        var response=await fetch('/api/admin/ppt-result',{method:'POST',headers:{'X-Admin-Key':sessionKey,'Content-Type':'application/json'},body:JSON.stringify({id:job.id}),cache:'no-store'});
+        var response=await fetch('/api/admin/ppt-result',{method:'POST',headers:{'X-Ppt-Owner':ownerKey,'X-Admin-Key':sessionKey,'Content-Type':'application/json'},body:JSON.stringify({id:job.id}),cache:'no-store'});
         if(!response.ok)throw Error('旧版下载接口暂不可用（'+response.status+'）');
         savePptBlob(await response.blob(),job);
         downloadModalState('done','文件已准备好','兼容方式已向浏览器发起保存。','文件已读取','请查看下载列表','如果没有自动弹出保存窗口，请检查浏览器下载列表或文件管理器。');
@@ -962,7 +945,7 @@
       });
       // Only the authenticated website session may read covers and source materials.
       async function fetchPptBinary(action,body,signal){
-        var response=await fetch('/api/admin/ppt-'+action,{method:'POST',headers:{'X-Admin-Key':sessionKey,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:signal});
+        var response=await fetch('/api/admin/ppt-'+action,{method:'POST',headers:{'X-Ppt-Owner':ownerKey,'X-Admin-Key':sessionKey,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:signal});
         if(!response.ok){var data=await response.json().catch(function(){return null});throw Error(data&&data.error||'请求失败（'+response.status+'）')}
         return response;
       }
@@ -1275,7 +1258,7 @@
               if(controller.signal.aborted)throw Error('上传已取消');
               loaded[index]=0;progress();
               try{
-                var result=await postWithUploadProgress('/api/admin/ppt-part',slice,{'X-Admin-Key':sessionKey,'X-Ppt-Id':init.id,'X-Ppt-Upload-Id':init.uploadId,'X-Ppt-Part':String(index+1)},function(n){loaded[index]=Math.min(n,slice.size);progress();},controller.signal);
+                var result=await postWithUploadProgress('/api/admin/ppt-part',slice,{'X-Ppt-Owner':ownerKey,'X-Admin-Key':sessionKey,'X-Ppt-Id':init.id,'X-Ppt-Upload-Id':init.uploadId,'X-Ppt-Part':String(index+1)},function(n){loaded[index]=Math.min(n,slice.size);progress();},controller.signal);
                 parts[index]={partNumber:result.partNumber,etag:result.etag};loaded[index]=slice.size;progress();return;
               }catch(error){
                 if(controller.signal.aborted)throw error;
@@ -1320,7 +1303,7 @@
             partLoaded[index]=0;showUploadProgress();
             try{
               var part=await postWithUploadProgress('/api/admin/ppt-part',slice,{
-                'X-Admin-Key':sessionKey,'X-Ppt-Id':init.id,'X-Ppt-Upload-Id':init.uploadId,'X-Ppt-Part':String(index+1)
+                'X-Ppt-Owner':ownerKey,'X-Admin-Key':sessionKey,'X-Ppt-Id':init.id,'X-Ppt-Upload-Id':init.uploadId,'X-Ppt-Part':String(index+1)
               },function(loaded){partLoaded[index]=Math.min(slice.size,loaded);showUploadProgress()},uploadController.signal);
               if(uploadController.signal.aborted)throw Error('上传已取消');
               parts[index]={partNumber:part.partNumber,etag:part.etag};
@@ -1360,7 +1343,7 @@
         var button=this;button.disabled=true;button.textContent='正在提交…';
         submitting=true;
         try{
-          var check=await fetch('/api/admin/ppt-health',{method:'POST',headers:{'X-Admin-Key':sessionKey},cache:'no-store'});
+          var check=await fetch('/api/admin/ppt-health',{method:'POST',headers:{'X-Ppt-Owner':ownerKey,'X-Admin-Key':sessionKey},cache:'no-store'});
           var health=await check.json().catch(function(){return null});
           if(check.status===401){toast('登录已失效，请重新解锁页面');return}
           if(check.ok&&health&&health.r2Configured){
@@ -1376,7 +1359,7 @@
           if(activeFile&&check.ok&&health&&health.configured){
             var form=new FormData();form.append('file',activeFile,activeFile.name);form.append('prompt',brief);
             button.textContent='正在上传 0%';
-            var data=await postWithUploadProgress('/api/admin/ppt-submit',form,{'X-Admin-Key':sessionKey},function(loaded,total){button.textContent='正在上传 '+Math.min(99,Math.floor(loaded/total*100))+'%'});
+            var data=await postWithUploadProgress('/api/admin/ppt-submit',form,{'X-Ppt-Owner':ownerKey,'X-Admin-Key':sessionKey},function(loaded,total){button.textContent='正在上传 '+Math.min(99,Math.floor(loaded/total*100))+'%'});
             var job={id:data.id,name:activeFile.name,size:activeFile.size,brief:brief,createdAt:data.createdAt,status:'email_sent',automated:true};
             updateRecord(job);paintJob(job);toast('提交成功，任务 '+data.id);return;
           }
@@ -1449,7 +1432,16 @@
       }
       $('task-search').addEventListener('input',renderTasks);
       $('clear-records').addEventListener('click',function(){if(!confirm('清空此设备的任务列表？当前浏览器仍在上传的任务也会停止；已提交的官网任务不会取消。'))return;if(activeUpload)activeUpload.controller.abort();saveRecords([]);renderTasks()});
-      var saved=localKey();if(saved){password.value=saved;login(saved,true)}else showLock();
+      sessionKey=localKey();
+      var ownerKey;
+      try {
+        ownerKey=localStorage.getItem('tgg_ppt_device_key');
+        if(!/^[a-f0-9]{64}$/.test(ownerKey||'')){
+          ownerKey=Array.from(crypto.getRandomValues(new Uint8Array(32)),function(byte){return byte.toString(16).padStart(2,'0')}).join('');
+          localStorage.setItem('tgg_ppt_device_key',ownerKey);
+        }
+        showApp();
+      } catch(error){toast('请允许浏览器保存本机任务记录后刷新页面')}
     })();
   </script>
 </body>
