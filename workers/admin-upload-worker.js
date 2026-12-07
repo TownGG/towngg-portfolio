@@ -35,7 +35,7 @@ const MESSAGE_BOARD_DISCUSSION_TITLE_RE = /message[-\s]?board/i;
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, X-Admin-Key, X-Ppt-Id, X-Ppt-Upload-Id, X-Ppt-Part, X-Ppt-Bridge-Token",
+  "Access-Control-Allow-Headers": "Content-Type, X-Admin-Key, X-Ppt-Owner, X-Ppt-Id, X-Ppt-Upload-Id, X-Ppt-Part, X-Ppt-Bridge-Token",
   "Access-Control-Max-Age": "86400"
 };
 
@@ -79,6 +79,14 @@ export default {
       if (isPptDownload) return await handlePptDownload(request, env);
       if (isPptSlide) return await handlePptSlide(request, env);
       if (isPptAgent) return await handlePptAgent(request, env, ctx);
+      const browserOwner = request.headers.get("X-Ppt-Owner");
+      if (browserOwner && (isPptHealth || (pptAction && pptAction !== "list"))) {
+        if (!/^[0-9a-f]{64}$/.test(browserOwner)) return pptError("设备凭证无效", 401);
+        if (isPptHealth) return jsonResponse({ success: true, r2Configured: Boolean(env.PPT_FILES), gallerySupported: Boolean(env.PPT_FILES && env.IMAGES) });
+        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(browserOwner)));
+        const ownerHash = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+        return await handlePptStorage(request, env, pptAction, ownerHash);
+      }
       assertEnv(env);
       authorize(request, env);
 
@@ -1614,9 +1622,17 @@ async function pptNotifyIntake(request, env, bucket, task) {
   }
 }
 
-async function handlePptStorage(request, env, action) {
+async function handlePptStorage(request, env, action, ownerHash = null) {
   const bucket = env.PPT_FILES;
   if (!bucket) return pptError("大文件存储尚未启用，请联系管理员配置 R2", 503);
+  if (ownerHash && action !== "init" && action !== "text") {
+    const id = action === "part" ? request.headers.get("X-Ppt-Id") : (await request.clone().json()).id;
+    const task = await pptReadTask(bucket, String(id || ""));
+    if (!task || (task.ownerHash !== ownerHash &&
+        (task.ownerHash || !env.ADMIN_UPLOAD_SECRET || request.headers.get("X-Admin-Key") !== env.ADMIN_UPLOAD_SECRET))) {
+      return pptError("未找到任务", 404);
+    }
+  }
   if (action === "list") {
     const payload = await request.json().catch(() => ({}));
     const cursor = typeof payload.cursor === "string" && payload.cursor.length < 2048 ? payload.cursor : undefined;
@@ -1648,7 +1664,7 @@ async function handlePptStorage(request, env, action) {
     const body = await request.json();
     const prompt = String(body.prompt || "").trim();
     if (!pptValidPrompt(prompt)) return pptError("设计说明应为 4～6000 字");
-    const task = { id: pptNewId(), name: "文字创作任务", size: 0, prompt, createdAt: new Date().toISOString(), status: "uploaded", agentToken: crypto.randomUUID(), agentExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 };
+    const task = { ownerHash, id: pptNewId(), name: "文字创作任务", size: 0, prompt, createdAt: new Date().toISOString(), status: "uploaded", agentToken: crypto.randomUUID(), agentExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 };
     await pptWriteTask(bucket, task);
     return pptNotifyIntake(request, env, bucket, task);
   }
@@ -1662,7 +1678,7 @@ async function handlePptStorage(request, env, action) {
     const id = pptNewId();
     const sourceKey = pptNewSourceKey(id);
     const upload = await bucket.createMultipartUpload(sourceKey);
-    const task = { id, name: filename, size, prompt, sourceKey, createdAt: new Date().toISOString(), status: "uploading", draft: Boolean(body.draft), draftExpiresAt: body.draft ? Date.now() + 24 * 60 * 60 * 1000 : undefined, uploadId: upload.uploadId, sourceToken: crypto.randomUUID(), sourceExpiresAt: Date.now() + PPT_SOURCE_LINK_MS, agentToken: crypto.randomUUID(), agentExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 };
+    const task = { ownerHash, id, name: filename, size, prompt, sourceKey, createdAt: new Date().toISOString(), status: "uploading", draft: Boolean(body.draft), draftExpiresAt: body.draft ? Date.now() + 24 * 60 * 60 * 1000 : undefined, uploadId: upload.uploadId, sourceToken: crypto.randomUUID(), sourceExpiresAt: Date.now() + PPT_SOURCE_LINK_MS, agentToken: crypto.randomUUID(), agentExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 };
     await pptWriteTask(bucket, task);
     return jsonResponse({ success: true, id, uploadId: upload.uploadId, chunkSize: PPT_CHUNK_BYTES, createdAt: task.createdAt });
   }
@@ -2115,4 +2131,5 @@ function pptBase64(data) {
   if (block) parts.push(block);
   return parts.join("");
 }
+
 
