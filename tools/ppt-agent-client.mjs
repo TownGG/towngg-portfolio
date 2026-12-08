@@ -11,7 +11,10 @@
  * node tools/ppt-agent-client.mjs preview 3 /absolute/path/page-3.webp
  * node tools/ppt-agent-client.mjs upload /absolute/path/result.pptx
  */
-import { open, readFile, stat } from 'node:fs/promises';
+import { mkdtemp, open, readFile, rename, stat, writeFile } from 'node:fs/promises';
+
+import { createHash } from 'node:crypto';
+import { dirname, join } from 'node:path';
 
 const taskId = process.env.PPT_TASK_ID || '';
 const token = process.env.PPT_AGENT_TOKEN || '';
@@ -59,7 +62,12 @@ async function startTask(totalPages) {
   }
 }
 
-async function uploadResult(path) {
+async function saveReceipt(path, receipt) {
+  await writeFile(path + '.tmp', JSON.stringify(receipt), { mode: 0o600 });
+  await rename(path + '.tmp', path);
+}
+
+async function uploadResult(path, savedPath) {
   const stats = await stat(path);
   if (!stats.isFile() || stats.size < 4 || stats.size > MAX_RESULT_BYTES) throw new Error('Result must be a PPTX file under 200 MB.');
   const file = await open(path, 'r');
@@ -67,23 +75,44 @@ async function uploadResult(path) {
     const first = Buffer.alloc(2);
     await file.read(first, 0, 2, 0);
     if (first[0] !== 0x50 || first[1] !== 0x4b) throw new Error('PPTX ZIP signature missing.');
-    const init = await request('result-init', { size: stats.size });
-    const { uploadId, chunkSize } = init;
-    if (!uploadId || !Number.isSafeInteger(chunkSize) || chunkSize < 1) throw new Error('Invalid upload session.');
-    const parts = [];
-    let position = 0;
-    for (let partNumber = 1; position < stats.size; partNumber++) {
+    const hash = createHash('sha256');
+    for await (const chunk of file.createReadStream({ start: 0, autoClose: false })) hash.update(chunk);
+    const sha256 = hash.digest('hex');
+    let receiptPath = savedPath;
+    let receipt;
+    if (savedPath) {
+      receipt = JSON.parse(await readFile(savedPath, 'utf8'));
+      if (receipt.taskId !== taskId || receipt.sha256 !== sha256 || receipt.size !== stats.size)
+        throw new Error('Receipt does not match this task and PPTX.');
+    } else {
+      const folder = await mkdtemp(join(dirname(path), '.ppt-upload-'));
+      receiptPath = join(folder, 'receipt.json');
+      const { uploadId, chunkSize } = await request('result-init', { size: stats.size });
+      receipt = { taskId, sha256, size: stats.size, uploadId, chunkSize, parts: [] };
+      await saveReceipt(receiptPath, receipt);
+    }
+    console.log('Upload receipt:', receiptPath);
+    const { uploadId, chunkSize, parts } = receipt;
+    if (typeof uploadId !== 'string' || !uploadId || !Number.isSafeInteger(chunkSize) || chunkSize < 1 ||
+        !Array.isArray(parts) || parts.length > Math.ceil(stats.size / chunkSize) ||
+        parts.some((part, i) => part?.partNumber !== i + 1 || typeof part.etag !== 'string' || !part.etag))
+      throw new Error('Invalid upload receipt.');
+    let position = Math.min(stats.size, parts.length * chunkSize);
+    for (let partNumber = parts.length + 1; position < stats.size; partNumber++) {
       const length = Math.min(chunkSize, stats.size - position);
       const buffer = Buffer.alloc(length);
       const { bytesRead } = await file.read(buffer, 0, length, position);
       if (bytesRead !== length) throw new Error('Unexpected EOF when uploading result.');
       const part = await request('result-part', buffer, { 'X-Ppt-Upload-Id': uploadId, 'X-Ppt-Part': String(partNumber) });
+      if (part.partNumber !== partNumber || typeof part.etag !== 'string' || !part.etag)
+        throw new Error('Invalid part receipt.');
       parts.push({ partNumber: part.partNumber, etag: part.etag });
+      await saveReceipt(receiptPath, receipt);
       position += bytesRead;
       console.log('Uploaded part ' + partNumber + ' of ' + Math.ceil(stats.size / chunkSize));
     }
     const completed = await request('result-complete', { uploadId, parts });
-    if (completed.status !== 'completed') throw new Error('Server did not confirm completion.');
+    if (completed.id !== taskId || completed.status !== 'completed') throw new Error('Server did not confirm completion.');
     console.log('Result delivered to task ' + taskId);
   } finally {
     await file.close();
@@ -116,9 +145,9 @@ try {
   } else if (command === 'preview' && args[0] && args[1]) {
     await uploadPreview(args[0], args[1]);
   } else if (command === 'upload' && args[0]) {
-    await uploadResult(args[0]);
+    await uploadResult(args[0], args[1]);
   } else {
-    console.error('Usage: start TOTAL | progress DONE TOTAL | preview PAGE IMAGE | upload RESULT.pptx');
+    console.error('Usage: start TOTAL | progress DONE TOTAL | preview PAGE IMAGE | upload RESULT.pptx [RECEIPT.json]');
     process.exitCode = 2;
   }
 } catch (error) {
