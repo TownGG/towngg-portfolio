@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="theme-color" content="#071428">
-  <title>TGG AI Slides · 智能 PPT 设计 | TownGG</title>
+  <title>TGG AI Studio · AI 智能设计工作台 | TownGG</title>
   <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
   <style>
     :root{font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#eaf5ff;background:#071428;font-synthesis:none}
@@ -554,18 +554,67 @@
 #ppt-preview-dialog .ppt-preview-heading,#ppt-preview-dialog .ppt-preview-footer {display:none}
 #ppt-preview-close {position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:auto;padding:0 16px;color:white;background:#252525db;border-radius:24px;font-size:15px}
 #ppt-preview-stage button:disabled {visibility:hidden}
-</style></head>
+</style>
+<style>
+/* AI Studio categories: scoped to creation view, leaving task detail/list untouched. */
+#studio-view .studio-categories{display:grid;grid-template-columns:1.35fr repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 0;flex-shrink:0}
+#studio-view .studio-category{min-width:0;padding:12px;border:1px solid #fff;border-radius:19px;background:linear-gradient(140deg,#ffffffc9,#f1f3ffad);box-shadow:0 7px 25px #8197d416,inset 0 1px #fff;display:flex;flex-direction:column;gap:7px}
+#studio-view .studio-category h2{margin:0 0 2px;color:#55648e;font-size:12px;font-weight:750}
+#studio-view .studio-type{width:100%;min-height:59px;display:flex;align-items:center;gap:8px;text-align:left;padding:9px 8px;border:1px solid #dce3f4;border-radius:12px;background:#fff9;color:#263962;transition:background .18s,border-color .18s,box-shadow .18s;position:relative}
+#studio-view .studio-category:not(.presentation-category) .studio-type{flex:1;align-items:flex-start;flex-direction:column;justify-content:center;padding:12px;gap:7px}
+#studio-view .studio-type:hover{border-color:#a6aef0;background:#fff}
+#studio-view .studio-type.is-active{border-color:#9187f2;background:linear-gradient(120deg,#f6f8ff,#eeeaff);box-shadow:0 4px 12px #9380f022,inset 0 0 0 1px #9689f02b}
+#studio-view .studio-type:focus-visible,#studio-view #studio-coming-return:focus-visible{outline:3px solid #7767e9;outline-offset:3px}
+#studio-view .type-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;flex-shrink:0;color:#655ae2;background:linear-gradient(145deg,#f3efff,#e4e8ff)}
+#studio-view .type-icon svg{width:21px;height:21px}
+#studio-view [data-creation-type="motion"] .type-icon{color:#307abf;background:#e8f3ff}
+#studio-view [data-creation-type="doc"] .type-icon{color:#188c82;background:#e4f6f2}
+#studio-view [data-creation-type="ui"] .type-icon{color:#8653cc;background:#f1e8ff}
+#studio-view [data-creation-type="prototype"] .type-icon{color:#b26c25;background:#fff0dc}
+#studio-view .type-copy{display:flex;flex-direction:column;min-width:0;gap:4px;flex:1}
+#studio-view .type-copy strong{font-size:13px;line-height:1.3;white-space:normal}
+#studio-view .type-copy small{font-size:10px;color:#7583a5;line-height:1.4}
+#studio-view .type-state{font-size:10px;color:#7c86a6;white-space:nowrap;flex-shrink:0}
+#studio-view .studio-category:not(.presentation-category) .type-state{position:absolute;right:9px;top:10px}
+#studio-view .is-active .type-state{color:#6757d2;font-weight:700}
+#studio-view .studio-coming{border-radius:23px;padding:24px;margin:19px 0 10px;background:linear-gradient(135deg,#fffdfd,#f3f4ff);border-color:#fff;color:#293b65;flex-shrink:0}
+#studio-view .coming-top{display:flex;align-items:center;gap:12px}
+#studio-view .coming-top h2{margin:0;font-size:20px}
+#studio-view .coming-top p{margin:5px 0 0;font-size:13px;color:#6b789b;line-height:1.6}
+#studio-view .coming-state{margin-left:auto;color:#777f9b;background:#eef0f7;padding:6px 10px;border-radius:20px;font-size:12px;white-space:nowrap}
+#studio-view .coming-content{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+#studio-view .coming-content>div{padding:15px;border:1px solid #dbe1f4;background:#ffffffa0;border-radius:14px;min-width:0}
+#studio-view .coming-content h3{font-size:14px;margin:0 0 9px;color:#34466d}
+#studio-view .coming-content p,#studio-view .coming-footer p{font-size:12px;line-height:1.65;color:#69799e;margin:5px 0}
+#studio-view .coming-upload{display:flex;align-items:center;justify-content:center;gap:6px;border:1px dashed #c6cde8;border-radius:12px;background:#f6f7fc;color:#8793b0;min-height:78px;margin-top:13px;font-size:12px}
+#studio-view .coming-upload span{font-size:22px}
+#studio-view .coming-example{min-height:75px;background:#f4f6fd;border-radius:10px;padding:12px}
+#studio-view .coming-output{font-weight:700}
+#studio-view .coming-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#studio-view #studio-ppt-workspace{display:flex;flex-direction:column;flex:0 0 auto;min-height:0}
+#studio-view #studio-ppt-workspace .workspace{flex:0 0 auto;max-height:none}
+#studio-view #studio-ppt-workspace .workspace>.card{height:auto}
+@media(min-width:781px){.main:has(#studio-view:not([hidden])){overflow-y:auto;overflow-x:hidden}#studio-view:not([hidden]){flex:0 0 auto;min-height:100%;padding-bottom:18px}}
+@media(max-width:1050px){#studio-view .studio-categories{grid-template-columns:repeat(2,minmax(0,1fr))}#studio-view .studio-category:not(.presentation-category) .studio-type{flex:1;min-height:105px}}
+@media(max-width:780px){#studio-view .hero{height:clamp(208px,57vw,246px);padding-top:54px}#studio-view .hero h1{font-size:clamp(26px,7.2vw,34px)}#studio-view .hero p{max-width:81%;font-size:12px}#studio-view .studio-categories{margin-top:4px;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}#studio-view .studio-category{padding:9px;gap:5px;border-radius:15px}#studio-view .studio-category h2{font-size:11px}#studio-view .studio-type{gap:6px;padding:7px;min-height:54px}#studio-view .studio-category:not(.presentation-category) .studio-type{padding:10px;min-height:96px}#studio-view .type-icon{width:29px;height:29px}#studio-view .type-icon svg{width:18px;height:18px}#studio-view .type-copy strong{font-size:12px}#studio-view .type-copy small{font-size:10px}#studio-view .presentation-category .type-state{display:none}#studio-view .coming-content{grid-template-columns:1fr;margin:15px 0}#studio-view .studio-coming{padding:16px;margin-top:13px}#studio-view .coming-top h2{font-size:17px}#studio-view .coming-footer{flex-direction:column;align-items:stretch}#studio-view .coming-footer .button{width:100%}}
+@media(max-width:370px){#studio-view .studio-categories{grid-template-columns:1fr 1fr}#studio-view .type-copy strong{font-size:11px}#studio-view .type-copy small{font-size:9px}#studio-view .studio-category{padding:7px}#studio-view .type-icon{width:25px;height:25px}}
+@media(prefers-reduced-motion:reduce){#studio-view .studio-type{transition:none}}
+</style>
+</head>
 <body>
   <div class="stars" aria-hidden="true"></div>
   <div class="app" id="app">
     <header class="standalone-header">
-      <a class="brand" href="./ai-ppt.html"><div class="brand-icon" aria-hidden="true"></div><div><strong>TGG AI</strong><small>AI PPT Studio</small></div></a>
-      <nav class="header-nav" aria-label="AI PPT 页面导航"><button class="nav-btn active" data-tab="studio">创作</button><button class="nav-btn" data-tab="tasks">我的任务</button><span class="engine-pill"><span class="spark">✦</span>AI 服务 · <span class="engine-state">连接中</span></span></nav>
+      <a class="brand" href="./ai-ppt.html"><div class="brand-icon" aria-hidden="true"></div><div><strong>TGG AI</strong><small>AI Studio</small></div></a>
+      <nav class="header-nav" aria-label="AI 创作工作台导航"><button class="nav-btn active" data-tab="studio">创作</button><button class="nav-btn" data-tab="tasks">我的任务</button><span class="engine-pill"><span class="spark">✦</span>AI 服务 · <span class="engine-state">连接中</span></span></nav>
     </header>
     <main class="main">
       <section id="studio-view">
-        <section class="hero"><div class="hero-copy"><div class="eyebrow">TownGG · AI PPT Studio</div><h1>让每一页，<em>都惊艳呈现</em></h1><p class="hero-summary-wide">上传 PPT、文档或图片，也可以只写下你的想法。AI 理解内容与设计要求，为你制作具有视觉冲击力的演示文稿。</p><p class="hero-summary-compact">上传素材或写下想法，AI 为你设计每一页。</p></div><img class="hero-illustration" src="./assets/ai-ppt-glass-hero.webp" alt="" aria-hidden="true"></section>
-        <div class="section-head"><div><h2>开始设计</h2><p>素材可选，告诉 AI 你想要的效果。</p></div></div>
+        <section class="hero"><div class="hero-copy"><div class="eyebrow">TownGG · AI Studio</div><h1>从想法，<em>到设计成果</em></h1><p class="hero-summary-wide">一站式 AI 设计工作台，覆盖演示制作、文档创作、UI 设计与交互原型。选择创作类型，开启你的设计任务。</p><p class="hero-summary-compact">演示、文档、UI 与交互原型，一站式创作。</p></div><img class="hero-illustration" src="./assets/ai-ppt-glass-hero.webp" alt="" aria-hidden="true"></section>
+        <div class="studio-categories" aria-label="选择创作类型"><div class="studio-category presentation-category"><h2>演示制作</h2><button class="studio-type is-active" type="button" data-creation-type="ppt" aria-pressed="true" aria-controls="studio-ppt-workspace"><span class="type-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-5 0h10M7 8h5m-5 4h9"/></svg></span><span class="type-copy"><strong>传统 PPT 演示</strong><small>分页演示 · PPTX</small></span><span class="type-state">可用</span></button><button class="studio-type" type="button" data-creation-type="motion" aria-pressed="false" aria-controls="studio-coming-panel"><span class="type-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 8 6 4-6 4z"/></svg></span><span class="type-copy"><strong>HTML 动态演示</strong><small>动态播放 · HTML</small></span><span class="type-state">筹备中</span></button></div><div class="studio-category"><h2>文档创作</h2><button class="studio-type" type="button" data-creation-type="doc" aria-pressed="false" aria-controls="studio-coming-panel"><span class="type-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></svg></span><span class="type-copy"><strong>需求与方案文档</strong><small>需求分析 · Word / PDF</small></span><span class="type-state">筹备中</span></button></div><div class="studio-category"><h2>UI 设计</h2><button class="studio-type" type="button" data-creation-type="ui" aria-pressed="false" aria-controls="studio-coming-panel"><span class="type-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11m3-7h5m-5 4h5"/></svg></span><span class="type-copy"><strong>UI 设计效果图</strong><small>移动端 · PC · 大屏</small></span><span class="type-state">筹备中</span></button></div><div class="studio-category"><h2>交互原型</h2><button class="studio-type" type="button" data-creation-type="prototype" aria-pressed="false" aria-controls="studio-coming-panel"><span class="type-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 3 14 10-7 1-3 7zM18 3v4m-2-2h4"/></svg></span><span class="type-copy"><strong>HTML 交互原型</strong><small>可操作 Demo · HTML</small></span><span class="type-state">筹备中</span></button></div></div>
+        <section id="studio-coming-panel" class="studio-coming glass" hidden aria-labelledby="studio-coming-title"><div class="coming-top"><span id="studio-coming-icon" class="type-icon"></span><div><h2 id="studio-coming-title"></h2><p id="studio-coming-desc"></p></div><span class="coming-state">筹备中</span></div><div class="coming-content"><div><h3>参考素材（规划）</h3><p id="studio-coming-material"></p><div class="coming-upload"><span aria-hidden="true">＋</span> 素材上传 · 服务接入后开放</div></div><div><h3>创作需求预览</h3><p id="studio-coming-example" class="coming-example"></p><p id="studio-coming-output" class="coming-output"></p></div></div><div class="coming-footer"><p>目前仅开放传统 PPT 演示，其他类型暂不支持提交任务。</p><button class="button primary" type="button" id="studio-coming-return">返回 PPT 创作</button></div></section>
+        <div id="studio-ppt-workspace">
+        <div class="section-head"><div><h2>开始设计 · 传统 PPT 演示</h2><p>素材可选，告诉 AI 你想要的效果。</p></div></div>
         <div class="workspace">
           <section class="card glass">
             <div class="form-columns">
@@ -593,7 +642,8 @@
             <p class="ppt-image-note">成品每页为一张完整图片，文字与图形不可单独编辑。</p>
           </section>
         </div>
-        <div class="process-rail" aria-label="设计流程"><div class="process-step"><span class="process-icon">⇧</span><span><strong>描述需求</strong><small>文字必填 · 素材可选</small></span></div><div class="process-step"><span class="process-icon">✦</span><span><strong>AI 逐页设计</strong><small>实时查看设计进度</small></span></div><div class="process-step"><span class="process-icon">▤</span><span><strong>导出 PPT</strong><small>获取高品质演示文稿</small></span></div></div>
+        <div class="process-rail" aria-label="设计流程"><div class="process-step"><span class="process-icon">⇧</span><span><strong>描述需求</strong><small>素材或文字 · 二选一</small></span></div><div class="process-step"><span class="process-icon">✦</span><span><strong>AI 逐页设计</strong><small>实时查看设计进度</small></span></div><div class="process-step"><span class="process-icon">▤</span><span><strong>导出 PPT</strong><small>获取高品质演示文稿</small></span></div></div>
+        </div>
       </section>
       <section id="tasks-view" hidden><div class="hero" style="min-height:210px"><div class="hero-copy"><div class="eyebrow">YOUR DESIGN REQUESTS</div><h1>我的设计任务</h1><p>设计进度与成品，都在这里。</p></div><div class="visual" aria-hidden="true" style="opacity:.3"><div class="orb"></div><div class="ring"></div></div></div><div class="section-head"><div><h2>任务列表</h2><p>按创建时间排序 · 最新在前</p></div><div class="task-list-tools"><label class="task-search-label" for="task-search"><span aria-hidden="true">⌕</span><input id="task-search" type="search" placeholder="搜索任务名称或编号" autocomplete="off" aria-label="搜索任务"></label><button class="button" id="clear-records">清空记录</button></div></div><div class="tasks" id="tasks-list"></div></section>
        <section id="job-view" hidden><div class="job-detail" id="job-card">
@@ -659,6 +709,23 @@
       function showApp(){showTab('studio');renderTasks();fetch('/api/admin/ppt-health',{method:'POST',headers:{'X-Ppt-Owner':ownerKey,'X-Admin-Key':sessionKey},cache:'no-store'}).then(function(response){if(!response.ok)throw Error('服务暂不可用');return response.json()}).then(function(data){PPT_GALLERY_FAST=Boolean(data&&data.gallerySupported);$('upload-limit').textContent='支持 PPT、Word、截图、PNG 等多种格式 · 单文件最大 '+(data&&data.r2Configured?'200 MB':'8 MB');document.querySelector('.engine-state').textContent=data&&(data.r2Configured||data.configured)?'可用':'维护中';renderTasks()}).catch(function(){PPT_GALLERY_FAST=false;$('upload-limit').textContent='支持 PPT、Word、截图、PNG 等多种格式';document.querySelector('.engine-state').textContent='连接异常'})}
       function showTab(tab){var unchanged=!$(tab==='job'?'job-view':tab==='tasks'?'tasks-view':'studio-view').hidden;$('studio-view').hidden=tab!=='studio';$('tasks-view').hidden=tab!=='tasks';$('job-view').hidden=tab!=='job';document.querySelectorAll('[data-tab]').forEach(function(btn){btn.classList.toggle('active',btn.dataset.tab===tab)});if(tab!=='job'&&typeof releaseOriginalSource==='function')releaseOriginalSource();if(tab==='tasks'){renderTasks();refreshAllTasks()}if(!unchanged)window.scrollTo({top:0,behavior:'smooth'})}
       document.querySelectorAll('[data-tab]').forEach(function(btn){btn.addEventListener('click',function(){showTab(btn.dataset.tab)})});
+
+      var creationType='ppt';
+      var studioTypes={"motion":{"title":"HTML 动态演示","desc":"把演示内容变成具有动态转场、图表动效与沉浸式视觉的网页演示。","material":"原始 PPT、汇报文档、参考视频或设计图。","example":"例如：制作一套科技风展会大屏演示，加入数据增长动画、章节转场和全屏播放。","output":"规划交付：HTML / ZIP · 在线全屏播放"},"doc":{"title":"需求与方案文档","desc":"把业务目标、会议记录和零散需求整理成结构清晰的专业文档。","material":"需求说明、会议纪要、现有文档、业务流程或截图。","example":"例如：根据协同系统截图，编写收藏与关注功能的需求文档，包含交互规则与验收标准。","output":"规划交付：DOCX / PDF · 在线阅读"},"ui":{"title":"UI 设计效果图","desc":"从产品需求出发，设计移动端、PC 或数据大屏的高保真视觉效果。","material":"原页面截图、参考设计、品牌规范、功能说明。","example":"例如：优化 OA 巡检驾驶舱，使用浅色科技风，统一卡片布局，突出关键指标。","output":"规划交付：高清效果图 · 大图预览"},"prototype":{"title":"HTML 交互原型","desc":"将设计效果转化为支持页面跳转、业务操作和交互动效的可操作 Demo。","material":"UI 效果图、需求文档、原系统截图、交互说明。","example":"例如：制作移动端收藏夹原型，支持收藏、文件夹展开收起、搜索筛选与页面转场。","output":"规划交付：HTML / ZIP · 在线交互体验"}};
+      function selectCreationType(type){
+        if(type!=='ppt'&&!Object.prototype.hasOwnProperty.call(studioTypes,type))return;
+        if(submitting){toast('任务正在提交，完成后可切换创作类型');return;}
+        creationType=type;
+        document.querySelectorAll('[data-creation-type]').forEach(function(btn){var selected=btn.dataset.creationType===type;btn.classList.toggle('is-active',selected);btn.setAttribute('aria-pressed',String(selected));});
+        $('studio-ppt-workspace').hidden=type!=='ppt';
+        $('studio-coming-panel').hidden=type==='ppt';
+        if(type!=='ppt'){var info=studioTypes[type],icon=document.querySelector('[data-creation-type="'+type+'"] .type-icon svg');
+          $('studio-coming-title').textContent=info.title;$('studio-coming-desc').textContent=info.desc;$('studio-coming-material').textContent=info.material;$('studio-coming-example').textContent=info.example;$('studio-coming-output').textContent=info.output;
+          $('studio-coming-icon').replaceChildren(icon.cloneNode(true));
+        }
+      }
+      document.querySelectorAll('[data-creation-type]').forEach(function(btn){btn.addEventListener('click',function(){selectCreationType(btn.dataset.creationType)})});
+      $('studio-coming-return').addEventListener('click',function(){selectCreationType('ppt');document.querySelector('[data-creation-type="ppt"]').focus()});
       var file=$('file'),drop=$('dropzone');function prettySize(n){return n/1048576>=1?(n/1048576).toFixed(2)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
       function refreshPrepareUi(){
         var label=prepPhase==='uploading'?'素材上传中 '+prepPercent+'%':prepPhase==='ready'?'素材已准备就绪':prepPhase==='error'?'上传失败，请重试':'已选择素材';
@@ -685,7 +752,7 @@
       function removeFile(){if(submitting)return;cancelPreparation();activeFile=null;file.value='';drop.hidden=false;$('selected').hidden=true;$('mobile-selected').hidden=true;$('mobile-filename').textContent='';$('mobile-add-file').setAttribute('aria-label','添加 PPT、文档或图片素材');refreshPrepareUi();}
       drop.addEventListener('click',function(){file.click()});drop.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();file.click()}});$('mobile-add-file').addEventListener('click',function(){file.click()});file.addEventListener('change',function(){setFile(file.files[0])});drop.addEventListener('dragover',function(e){e.preventDefault();drop.classList.add('drag')});drop.addEventListener('dragleave',function(){drop.classList.remove('drag')});drop.addEventListener('drop',function(e){e.preventDefault();drop.classList.remove('drag');setFile(e.dataTransfer.files[0])});$('remove-file').addEventListener('click',removeFile);$('mobile-remove-file').addEventListener('click',removeFile);
       document.addEventListener('paste',function(event){
-        if(app.hidden)return;
+        if(app.hidden||$('studio-view').hidden||creationType!=='ppt')return;
         var clipboard=event.clipboardData, pasted=null;
         if(clipboard&&clipboard.files&&clipboard.files.length)pasted=clipboard.files[0];
         if(!pasted&&clipboard&&clipboard.items){for(var i=0;i<clipboard.items.length;i++){if(clipboard.items[i].kind==='file'){pasted=clipboard.items[i].getAsFile();if(pasted)break}}}
@@ -1338,6 +1405,7 @@
       }
       async function submitText(brief,button){button.textContent='正在提交文字需求…';var created=await apiPpt('text',{prompt:brief});var job={id:created.id,name:'文字创作任务',size:0,brief:brief,createdAt:created.createdAt,status:created.status,automated:true,r2:true};updateRecord(job);paintJob(job);toast('文字需求已成功提交，任务 '+created.id);return job}
       $('submit').addEventListener('click',async function(){
+        if(creationType!=='ppt')return;
         var brief=$('prompt').value.trim();if(!activeFile&&brief.length<4){toast('没有上传素材时，请至少输入 4 个字');return}
         if(activeFile&&prepPhase!=='ready'){toast('请等待素材上传完成');return}
         var button=this;button.disabled=true;button.textContent='正在提交…';
