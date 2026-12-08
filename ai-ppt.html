@@ -509,9 +509,9 @@
     @media(max-width:780px){.ppt-preview-footer{gap:7px}.ppt-preview-footer .button{min-width:100px;padding:10px}.ppt-preview-zoom button{min-width:30px}.ppt-preview-zoom #ppt-zoom-reset{min-width:48px}}
     /* Mobile task detail: keep primary actions within thumb reach at all times. */
     @media(max-width:780px){
-      #job-view:not([hidden]){padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
-      #job-view:not([hidden]) .job-actions{position:fixed;z-index:120;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:13px max(18px,env(safe-area-inset-right,0px)) calc(23px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));background:linear-gradient(180deg,#f9fbffed,#f2f5fffa);border-top:1px solid #d7e3f6;box-shadow:0 -12px 32px #4963a11c;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-      #job-view:not([hidden]) .job-actions .button{width:100%!important;min-width:0!important;min-height:49px;padding:12px 7px;grid-column:auto!important;order:initial!important;font-size:14px;border-radius:13px}
+      #job-view:not([hidden]):has(.job-detail:not(.is-complete)){padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+      #job-view:not([hidden]) .job-detail:not(.is-complete) .job-actions{position:fixed;z-index:120;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:13px max(18px,env(safe-area-inset-right,0px)) calc(23px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));background:linear-gradient(180deg,#f9fbffed,#f2f5fffa);border-top:1px solid #d7e3f6;box-shadow:0 -12px 32px #4963a11c;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+      #job-view:not([hidden]) .job-actions .button{width:100%!important;min-width:0!important;min-height:49px;padding:12px 7px;grid-column:auto!important;font-size:14px;border-radius:13px}
       #job-view:not([hidden]) .job-actions #job-download{box-shadow:0 7px 16px #7582eb3a}
     }
     .task.glass{cursor:pointer}.task.glass:hover{border-color:#acb9ef;box-shadow:0 12px 30px #7d90cf25;transform:translateY(-2px)}.task.glass:focus-visible{outline:3px solid #746af1;outline-offset:3px}.task.glass .task-right button{cursor:pointer}
@@ -548,7 +548,6 @@
 #source-entry[hidden] {display:none}
 #source-dialog {width:min(580px,92vw);max-height:86dvh;padding:0;border:0;border-radius:16px}
 #source-dialog::backdrop {background:#101725a6}
-#job-gallery-grid:has(>:only-child) {grid-template-columns:minmax(0,1fr)}
 #ppt-preview-dialog {position:relative;padding:0;background:#191919;box-shadow:none;gap:0}
 #ppt-preview-stage {border-radius:0;background:transparent}
 #ppt-preview-image {aspect-ratio:auto;box-shadow:none}
@@ -611,6 +610,7 @@
          <div class="job-live"><span class="job-live-orb" aria-hidden="true"></span><strong id="job-live-label">正在准备任务</strong><span id="job-live-detail">任务状态会在这里更新</span><span id="job-check" class="job-check">等待首次检查</span></div>
          <div id="job-status" class="job-hint" aria-live="polite">正在准备提交…</div>
         <div id="job-complete" class="job-complete" hidden><span class="job-complete-mark" aria-hidden="true">✓</span><div><strong>你的 PPT 已设计完成</strong><p id="job-complete-meta">高品质 PPTX 已准备好下载。</p><span id="job-complete-duration" class="job-complete-duration">总耗时同步中</span></div></div>
+        <div class="job-actions"><button class="button" id="job-back" type="button">返回我的任务</button><button class="button" id="job-refresh" type="button">刷新进度</button><button class="button primary" id="job-download" type="button" hidden>下载 PPT</button></div><div class="job-hint" id="job-download-message" role="status" aria-live="polite" hidden></div>
         <div id="job-compare" class="job-compare">
         <button type="button" id="source-entry" hidden>查看原稿</button>
         <dialog id="source-dialog" aria-labelledby="job-source-title"><section id="job-source" class="job-gallery job-source" aria-labelledby="job-source-title" hidden>
@@ -621,7 +621,7 @@
           <div class="job-source-actions"><button type="button" class="button" id="job-source-download">下载原素材</button><a class="button" id="job-source-open" target="_blank" rel="noopener noreferrer" hidden>打开 PDF 原稿</a></div>
         </section></dialog>
         <section id="job-gallery" class="job-gallery" aria-labelledby="job-gallery-title" hidden><div class="job-gallery-head"><h3 id="job-gallery-title">设计成品</h3><span id="job-gallery-count">正在准备</span></div><div id="job-gallery-status" class="job-gallery-status" role="status" aria-live="polite">正在读取页面…</div><div id="job-gallery-grid" class="job-gallery-grid"></div><p class="job-gallery-tip">点击某一页即可放大查看</p></section></div>
-        <div class="job-actions"><button class="button" id="job-back" type="button">返回我的任务</button><button class="button" id="job-refresh" type="button">刷新进度</button><button class="button primary" id="job-download" type="button" hidden>下载 PPT</button></div><div class="job-hint" id="job-download-message" role="status" aria-live="polite" hidden></div></div></section>
+        </div></section>
       <footer style="text-align:center;padding:16px;font-size:13px"><a href="ai-ppt-privacy.html">隐私政策</a></footer>
     </main>
   </div>
