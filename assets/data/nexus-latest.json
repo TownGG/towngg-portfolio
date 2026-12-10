@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-10T12:31:04Z",
+  "updatedAt": "2026-12-10T13:00:58Z",
   "mods": [
     {
       "platform": "nexus",
@@ -79,9 +79,9 @@
       "mod_name": "CASSILIAs POWER FIST",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17461",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17461/17461-1781423403-782378004.png",
-      "total_downloads": 5098,
-      "unique_downloads": 3574,
-      "daily_downloads": 0,
+      "total_downloads": 5099,
+      "unique_downloads": 3575,
+      "daily_downloads": 1,
       "likes": 48,
       "views": 0
     },
@@ -103,8 +103,8 @@
       "mod_name": "CPF-STARBORN POWER FIST UNITY",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17489",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17489/17489-1781703543-86285545.png",
-      "total_downloads": 4088,
-      "unique_downloads": 3029,
+      "total_downloads": 4089,
+      "unique_downloads": 3030,
       "daily_downloads": 0,
       "likes": 25,
       "views": 0
@@ -211,9 +211,9 @@
       "mod_name": "CPF-MANTIS BLADE",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17753",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17753/17753-1784809939-2078300811.png",
-      "total_downloads": 3949,
-      "unique_downloads": 2894,
-      "daily_downloads": 0,
+      "total_downloads": 3950,
+      "unique_downloads": 2895,
+      "daily_downloads": 1,
       "likes": 22,
       "views": 0
     },
