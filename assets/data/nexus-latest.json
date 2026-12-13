@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-13T09:01:03Z",
+  "updatedAt": "2026-12-13T09:31:02Z",
   "mods": [
     {
       "platform": "nexus",
@@ -19,9 +19,9 @@
       "mod_name": "THE TERMINUS",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17126",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17126/17126-1779071888-668213181.png",
-      "total_downloads": 2099,
-      "unique_downloads": 1215,
-      "daily_downloads": 1,
+      "total_downloads": 2101,
+      "unique_downloads": 1217,
+      "daily_downloads": 3,
       "likes": 56,
       "views": 0
     },
@@ -31,9 +31,9 @@
       "mod_name": "Nebula Protocol Suit",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17251",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17251/17251-1779804128-1212319096.png",
-      "total_downloads": 1082,
-      "unique_downloads": 916,
-      "daily_downloads": 1,
+      "total_downloads": 1084,
+      "unique_downloads": 917,
+      "daily_downloads": 3,
       "likes": 38,
       "views": 0
     },
@@ -199,8 +199,8 @@
       "mod_name": "CASSILIA's MANTIS UNDERSUIT",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17735",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17735/17735-1784536941-1636927580.png",
-      "total_downloads": 4901,
-      "unique_downloads": 3603,
+      "total_downloads": 4902,
+      "unique_downloads": 3604,
       "daily_downloads": 0,
       "likes": 70,
       "views": 0
