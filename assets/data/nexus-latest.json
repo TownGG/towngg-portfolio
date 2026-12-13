@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-13T14:01:02Z",
+  "updatedAt": "2026-12-13T14:31:00Z",
   "mods": [
     {
       "platform": "nexus",
@@ -19,9 +19,9 @@
       "mod_name": "THE TERMINUS",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17126",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17126/17126-1779071888-668213181.png",
-      "total_downloads": 2103,
-      "unique_downloads": 1219,
-      "daily_downloads": 5,
+      "total_downloads": 2104,
+      "unique_downloads": 1220,
+      "daily_downloads": 6,
       "likes": 56,
       "views": 0
     },
@@ -211,9 +211,9 @@
       "mod_name": "CPF-MANTIS BLADE",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17753",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17753/17753-1784809939-2078300811.png",
-      "total_downloads": 4055,
-      "unique_downloads": 2967,
-      "daily_downloads": 3,
+      "total_downloads": 4056,
+      "unique_downloads": 2968,
+      "daily_downloads": 4,
       "likes": 22,
       "views": 0
     },
