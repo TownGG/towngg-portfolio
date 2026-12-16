@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T10:31:01Z",
+  "updatedAt": "2026-12-16T11:01:20Z",
   "mods": [
     {
       "platform": "nexus",
@@ -19,9 +19,9 @@
       "mod_name": "THE TERMINUS",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17126",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17126/17126-1779071888-668213181.png",
-      "total_downloads": 2120,
-      "unique_downloads": 1234,
-      "daily_downloads": 2,
+      "total_downloads": 2121,
+      "unique_downloads": 1235,
+      "daily_downloads": 3,
       "likes": 58,
       "views": 0
     },
@@ -79,9 +79,9 @@
       "mod_name": "CASSILIAs POWER FIST",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17461",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17461/17461-1781423403-782378004.png",
-      "total_downloads": 5329,
-      "unique_downloads": 3736,
-      "daily_downloads": 12,
+      "total_downloads": 5330,
+      "unique_downloads": 3737,
+      "daily_downloads": 13,
       "likes": 48,
       "views": 0
     },
@@ -103,9 +103,9 @@
       "mod_name": "CPF-STARBORN POWER FIST UNITY",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17489",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17489/17489-1781703543-86285545.png",
-      "total_downloads": 4290,
-      "unique_downloads": 3176,
-      "daily_downloads": 12,
+      "total_downloads": 4291,
+      "unique_downloads": 3177,
+      "daily_downloads": 13,
       "likes": 26,
       "views": 0
     },
@@ -211,9 +211,9 @@
       "mod_name": "CPF-MANTIS BLADE",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17753",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17753/17753-1784809939-2078300811.png",
-      "total_downloads": 4167,
-      "unique_downloads": 3049,
-      "daily_downloads": 10,
+      "total_downloads": 4168,
+      "unique_downloads": 3050,
+      "daily_downloads": 11,
       "likes": 22,
       "views": 0
     },
