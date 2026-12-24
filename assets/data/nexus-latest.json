@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T12:01:10Z",
+  "updatedAt": "2026-12-24T12:31:15Z",
   "mods": [
     {
       "platform": "nexus",
@@ -19,9 +19,9 @@
       "mod_name": "THE TERMINUS",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17126",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17126/17126-1779071888-668213181.png",
-      "total_downloads": 2164,
-      "unique_downloads": 1269,
-      "daily_downloads": 3,
+      "total_downloads": 2165,
+      "unique_downloads": 1270,
+      "daily_downloads": 4,
       "likes": 58,
       "views": 0
     },
@@ -79,9 +79,9 @@
       "mod_name": "CASSILIAs POWER FIST",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17461",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17461/17461-1781423403-782378004.png",
-      "total_downloads": 5717,
+      "total_downloads": 5718,
       "unique_downloads": 4017,
-      "daily_downloads": 17,
+      "daily_downloads": 18,
       "likes": 50,
       "views": 0
     },
@@ -211,9 +211,9 @@
       "mod_name": "CPF-MANTIS BLADE",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17753",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17753/17753-1784809939-2078300811.png",
-      "total_downloads": 4540,
+      "total_downloads": 4541,
       "unique_downloads": 3322,
-      "daily_downloads": 17,
+      "daily_downloads": 18,
       "likes": 24,
       "views": 0
     },
