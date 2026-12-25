@@ -181,8 +181,12 @@ function mergeFile(mode,file,base,remote,local){
   if(file.endsWith('.json'))return mergeJson(file,base,remote,local);
   throw Error('Cannot merge unknown file: '+file);
 }
-const git=(args,cwd)=>execFileSync('git',args,{cwd,encoding:'utf8'}).trim();
-const tryGit=(args,cwd)=>spawnSync('git',args,{cwd,encoding:'utf8'});
+// History CSVs can exceed Node's default 1 MiB child-process output buffer.
+// Keep the bounded buffer large enough for historic snapshots and Git diagnostics.
+const GIT_MAX_BUFFER=64*1024*1024;
+const gitOptions=cwd=>({cwd,encoding:'utf8',maxBuffer:GIT_MAX_BUFFER});
+const git=(args,cwd)=>execFileSync('git',args,gitOptions(cwd)).trim();
+const tryGit=(args,cwd)=>spawnSync('git',args,gitOptions(cwd));
 function selfTest(){
   const file='assets/data/paid-creations-library-history.csv';
   const base='timestamp,total_paid_library_adds\n2026-10-28 10:00,100\n';
@@ -223,7 +227,7 @@ async function publish(mode){
   const origin=process.cwd(),baseline=git(['rev-parse','HEAD'],origin);
   const harvested=new Map(files.map(f=>[f,fs.readFileSync(f,'utf8')]));
   const base=new Map(files.map(f=>[f,execFileSync('git',['show',baseline+':'+f],
-    {cwd:origin,encoding:'utf8'})]));
+    gitOptions(origin))]));
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'tgg-sync-'));
   const work=path.join(temp,'checkout');
   let attached=false;
