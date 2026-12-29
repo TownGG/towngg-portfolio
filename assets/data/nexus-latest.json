@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T03:31:19Z",
+  "updatedAt": "2026-12-29T04:01:05Z",
   "mods": [
     {
       "platform": "nexus",
@@ -9,7 +9,7 @@
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17070/17070-1778687683-1944088645.png",
       "total_downloads": 5265,
       "unique_downloads": 3827,
-      "daily_downloads": 44,
+      "daily_downloads": 0,
       "likes": 47,
       "views": 0
     },
@@ -21,7 +21,7 @@
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17126/17126-1779071888-668213181.png",
       "total_downloads": 2208,
       "unique_downloads": 1302,
-      "daily_downloads": 7,
+      "daily_downloads": 0,
       "likes": 59,
       "views": 0
     },
@@ -33,7 +33,7 @@
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17251/17251-1779804128-1212319096.png",
       "total_downloads": 1113,
       "unique_downloads": 943,
-      "daily_downloads": 2,
+      "daily_downloads": 0,
       "likes": 38,
       "views": 0
     },
@@ -57,7 +57,7 @@
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17362/17362-1780583435-1843506797.png",
       "total_downloads": 5557,
       "unique_downloads": 3961,
-      "daily_downloads": 42,
+      "daily_downloads": 0,
       "likes": 58,
       "views": 0
     },
@@ -79,9 +79,9 @@
       "mod_name": "CASSILIAs POWER FIST",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17461",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17461/17461-1781423403-782378004.png",
-      "total_downloads": 6012,
-      "unique_downloads": 4227,
-      "daily_downloads": 51,
+      "total_downloads": 6013,
+      "unique_downloads": 4228,
+      "daily_downloads": 1,
       "likes": 50,
       "views": 0
     },
@@ -93,7 +93,7 @@
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17479/17479-1781621856-615818030.png",
       "total_downloads": 4568,
       "unique_downloads": 3355,
-      "daily_downloads": 44,
+      "daily_downloads": 0,
       "likes": 19,
       "views": 0
     },
@@ -105,7 +105,7 @@
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17489/17489-1781703543-86285545.png",
       "total_downloads": 4860,
       "unique_downloads": 3619,
-      "daily_downloads": 46,
+      "daily_downloads": 0,
       "likes": 27,
       "views": 0
     },
@@ -117,7 +117,7 @@
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17500/17500-1781842553-1785018540.png",
       "total_downloads": 4661,
       "unique_downloads": 3431,
-      "daily_downloads": 41,
+      "daily_downloads": 0,
       "likes": 24,
       "views": 0
     },
@@ -127,9 +127,9 @@
       "mod_name": "CPF-CRIMSON FLEET POWER FIST HELLHOUND",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17501",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17501/17501-1781854590-1310759891.png",
-      "total_downloads": 4551,
-      "unique_downloads": 3319,
-      "daily_downloads": 41,
+      "total_downloads": 4552,
+      "unique_downloads": 3320,
+      "daily_downloads": 1,
       "likes": 19,
       "views": 0
     },
@@ -153,7 +153,7 @@
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17575/17575-1782455739-853488750.png",
       "total_downloads": 2278,
       "unique_downloads": 1146,
-      "daily_downloads": 16,
+      "daily_downloads": 0,
       "likes": 49,
       "views": 0
     },
@@ -165,7 +165,7 @@
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17625/17625-1783086268-2069741715.png",
       "total_downloads": 141,
       "unique_downloads": 101,
-      "daily_downloads": 1,
+      "daily_downloads": 0,
       "likes": 11,
       "views": 0
     },
@@ -177,7 +177,7 @@
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17632/17632-1783125559-925033020.png",
       "total_downloads": 4743,
       "unique_downloads": 3495,
-      "daily_downloads": 44,
+      "daily_downloads": 0,
       "likes": 19,
       "views": 0
     },
@@ -199,9 +199,9 @@
       "mod_name": "CASSILIA's MANTIS UNDERSUIT",
       "mod_url": "https://www.nexusmods.com/starfield/mods/17735",
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17735/17735-1784536941-1636927580.png",
-      "total_downloads": 5545,
-      "unique_downloads": 4085,
-      "daily_downloads": 42,
+      "total_downloads": 5547,
+      "unique_downloads": 4086,
+      "daily_downloads": 2,
       "likes": 72,
       "views": 0
     },
@@ -213,7 +213,7 @@
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17753/17753-1784809939-2078300811.png",
       "total_downloads": 4820,
       "unique_downloads": 3522,
-      "daily_downloads": 49,
+      "daily_downloads": 0,
       "likes": 24,
       "views": 0
     },
@@ -237,7 +237,7 @@
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/17881/17881-1786193639-1201336401.png",
       "total_downloads": 5337,
       "unique_downloads": 3899,
-      "daily_downloads": 45,
+      "daily_downloads": 0,
       "likes": 38,
       "views": 0
     },
@@ -273,7 +273,7 @@
       "image_url": "https://staticdelivery.nexusmods.com/mods/4187/images/18668/18668-1793322854-1298655200.png",
       "total_downloads": 330,
       "unique_downloads": 221,
-      "daily_downloads": 6,
+      "daily_downloads": 0,
       "likes": 8,
       "views": 0
     }
